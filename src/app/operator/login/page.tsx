@@ -37,9 +37,31 @@ function OperatorLoginForm() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const { error } = await createClient().auth.signInWithPassword({ phone: toE164(phone), password });
+    const supabase = createClient();
+    const { data, error } = await supabase.auth.signInWithPassword({ phone: toE164(phone), password });
+    if (error) {
+      setLoading(false);
+      return setError(error.message);
+    }
+
+    // Phone + password is the same login as the passenger app — correct
+    // credentials alone don't mean this account is actually an operator.
+    // Reject here, before anything in /operator/* ever runs with a session
+    // for an account that isn't linked to one (see operator_users' "own
+    // operator membership" RLS policy, which is what makes this select work
+    // for the signed-in user's own row).
+    const { data: membership, error: membershipError } = await supabase
+      .from("operator_users")
+      .select("operator_id")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
     setLoading(false);
-    if (error) return setError(error.message);
+    if (membershipError || !membership) {
+      await supabase.auth.signOut();
+      setError("This account isn't linked to any bus operator. Apply below if you run a bus fleet.");
+      return;
+    }
+
     router.push(next);
     router.refresh();
   }

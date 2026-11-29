@@ -171,6 +171,56 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
+    // Phone+password is the same login as the passenger app (shared via
+    // COOKIE_DOMAIN across subdomains), so being authenticated here proves
+    // nothing about operator/admin membership on its own — a passenger
+    // already signed in on busconnect.lk who navigates straight to
+    // operator.busconnect.lk/fleet would otherwise sail through this check
+    // without ever touching /operator/login's own membership check (it's a
+    // client-side check on that one page; this is the same rule enforced
+    // for every request, including a session that arrived already signed
+    // in). operator_users/admin_users' "own membership" RLS policy is what
+    // makes this select work for the signed-in user's own row.
+    //
+    // Signs the session out before redirecting, not just redirecting while
+    // still authenticated — otherwise landing on /operator/login with a
+    // valid-but-unauthorized session immediately re-triggers the
+    // `user && isAuthRoute` redirect-home rule below, straight back into
+    // this same membership check: an infinite loop. The sign-out's cleared
+    // cookies are applied via the same setAll callback above (it updates
+    // `response`), so they're copied onto the actual redirect response
+    // returned here rather than lost on a brand-new one.
+    if (user && effectivePath.startsWith("/operator") && !isOperatorLogin) {
+      const { data: membership } = await supabase
+        .from("operator_users")
+        .select("operator_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!membership) {
+        await supabase.auth.signOut();
+        const url = request.nextUrl.clone();
+        url.pathname = "/operator/login";
+        const redirect = NextResponse.redirect(url);
+        response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+        return redirect;
+      }
+    }
+    if (user && effectivePath.startsWith("/admin") && !isAdminLogin) {
+      const { data: membership } = await supabase
+        .from("admin_users")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!membership) {
+        await supabase.auth.signOut();
+        const url = request.nextUrl.clone();
+        url.pathname = "/admin/login";
+        const redirect = NextResponse.redirect(url);
+        response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+        return redirect;
+      }
+    }
+
     if (user && isAuthRoute) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
