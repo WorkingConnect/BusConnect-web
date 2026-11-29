@@ -1,31 +1,188 @@
-import { type NextRequest } from 'next/server';
-import { updateSession } from '@/lib/supabase/middleware';
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
+import { COOKIE_DOMAIN } from "@/lib/supabase/cookie-domain";
 
-// DO NOT DELETE THIS FILE, even though the actual routing/locale/auth logic
-// lives in the *project-root* `proxy.ts` (../../proxy.ts), not here.
-//
-// Verified empirically (Next.js 16.2.10): with a `src/` app directory, Next
-// requires a `src/proxy.ts` to exist for its file-based middleware discovery
-// to register ANY proxy at all — but when a root-level `proxy.ts` is ALSO
-// present, that root file's exported `proxy()` is what actually executes.
-// Deleting this file (it looks like unused/dead code — it isn't imported by
-// anything) silently breaks ALL routing: every request 404s, no error is
-// logged, and `next build`'s route table stops listing "Proxy (Middleware)"
-// entirely. Confirmed by deleting it and bisecting back — see git history
-// around the BusConnect roadmap Stop 00 subdomain-routing work if this ever
-// needs re-diagnosing.
-//
-// Next.js 16 renamed the `middleware` file convention to `proxy` — same API,
-// same matcher config. See node_modules/next/dist/docs/.../proxy.md.
+// Passenger routes that live under app/[lang]/ and get a locale prefix.
+// Everything else (operator, admin, auth, api, assets) stays un-prefixed.
+const LOCALIZED_SEGMENTS = new Set([
+  "search",
+  "trips",
+  "bookings",
+  "tickets",
+  "login",
+  "signup",
+  "profile",
+  "delete-account",
+  "forgot-password",
+]);
+
+// operator.busconnect.lk and admin.busconnect.lk serve the existing
+// /operator and /admin route trees under the hood — the URL bar shows the
+// clean subdomain path (e.g. operator.busconnect.lk/trips/1), Next.js
+// internally rewrites to /operator/trips/1. busconnect.lk/www keep serving
+// the passenger app exactly as before; the original /operator and /admin
+// paths on the main domain also keep working unchanged.
+const SUBDOMAIN_PREFIX: Record<string, string> = {
+  operator: "/operator",
+  admin: "/admin",
+};
+
+function detectPreferred(request: NextRequest): Locale {
+  const cookie = request.cookies.get("NEXT_LOCALE")?.value;
+  if (cookie && isLocale(cookie)) return cookie;
+  const al = request.headers.get("accept-language") ?? "";
+  if (/(^|,)\s*si\b/i.test(al)) return "si";
+  if (/(^|,)\s*ta\b/i.test(al)) return "ta";
+  return defaultLocale;
+}
+
+function resolveLocale(request: NextRequest): { locale: Locale; redirectTo?: string } {
+  const { pathname, search } = request.nextUrl;
+  const seg = pathname.split("/")[1] ?? "";
+
+  // Already locale-prefixed → honour it, no redirect.
+  if (isLocale(seg)) return { locale: seg };
+
+  const preferred = detectPreferred(request);
+  const isLocalizable = pathname === "/" || LOCALIZED_SEGMENTS.has(seg);
+  if (isLocalizable) {
+    const target = pathname === "/" ? `/${preferred}` : `/${preferred}${pathname}`;
+    return { locale: preferred, redirectTo: `${target}${search}` };
+  }
+  // Non-localized routes (operator/admin/auth/…): no redirect; locale reflects
+  // the visitor's preference only so <html lang> is sensible.
+  return { locale: preferred };
+}
+
+/**
+ * Three jobs on every request: (1) subdomain routing for the operator/admin
+ * workspaces, (2) i18n locale routing for passenger pages, and (3)
+ * refreshing the Supabase session cookie so sessions don't silently expire.
+ *
+ * This file (not a project-root proxy.ts) is the single source of truth.
+ * An earlier setup split this across a root-level proxy.ts (the real logic)
+ * plus this file as a supposedly-inert companion Next.js required to exist
+ * for middleware discovery with a src/ app directory — that split was
+ * "verified empirically" against Next.js 16.2.10. Bumping to 16.4.6 flipped
+ * which file's exported proxy() actually runs: this one (the simple,
+ * pre-subdomain-routing placeholder) started executing instead of the root
+ * one, silently dropping all locale/subdomain routing — every un-prefixed
+ * request (starting with "/") fell through to Next's own router with no
+ * matching page and 404'd. Consolidating to one file removes the ambiguity
+ * regardless of which file Next's discovery prefers in any given version.
+ */
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  const host = request.headers.get("host") ?? "";
+  const subdomain = host.split(".")[0];
+  const workspacePrefix = SUBDOMAIN_PREFIX[subdomain];
+  const isWorkspaceSubdomain = !!workspacePrefix;
+
+  // On a workspace subdomain, rewrite to the matching route tree first —
+  // locale routing below doesn't apply there (operator/admin are English-only
+  // dashboards, not under app/[lang]/), so only run it on the main domain.
+  let rewriteUrl: URL | undefined;
+  if (isWorkspaceSubdomain && !request.nextUrl.pathname.startsWith(workspacePrefix)) {
+    rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = `${workspacePrefix}${rewriteUrl.pathname === "/" ? "" : rewriteUrl.pathname}`;
+  }
+
+  let locale: Locale = defaultLocale;
+  if (!isWorkspaceSubdomain) {
+    const resolved = resolveLocale(request);
+    if (resolved.redirectTo) {
+      return NextResponse.redirect(new URL(resolved.redirectTo, request.url));
+    }
+    locale = resolved.locale;
+  }
+
+  const effectivePath = rewriteUrl?.pathname ?? request.nextUrl.pathname;
+
+  // Carry the resolved locale + effective (post-rewrite) path to the app.
+  // The path matters because a rewrite is invisible to the browser — on a
+  // workspace subdomain the address bar still shows "/login", not
+  // "/operator/login", so any client component using usePathname() (e.g.
+  // ConditionalHeader) would guess wrong; reading this header server-side
+  // instead gets it right.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-locale", locale);
+  requestHeaders.set("x-effective-path", effectivePath);
+
+  function freshResponse() {
+    return rewriteUrl
+      ? NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } })
+      : NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  let response = freshResponse();
+
+  // Session refresh + auth-gating is best-effort: if Supabase (or anything
+  // in this block) throws for any reason — bad env var, transient network
+  // failure, an Edge Runtime incompatibility — core routing (the locale
+  // redirect and subdomain rewrite already computed above) must still go
+  // out, rather than the whole proxy invocation failing and Vercel's edge
+  // surfacing that as a blanket 404 on every request site-wide.
+  try {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      {
+        cookieOptions: { domain: COOKIE_DOMAIN },
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+            response = freshResponse();
+            cookiesToSet.forEach(({ name, value, options }) =>
+              response.cookies.set(name, value, options),
+            );
+          },
+        },
+      },
+    );
+
+    // getUser() (not getSession()) triggers a refresh if the access token expired.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    // Each workspace gets its own dedicated login page (/operator/login,
+    // /admin/login) rather than bouncing to the passenger domain's /login —
+    // reachable at e.g. operator.busconnect.lk/login via the same subdomain
+    // rewrite as everything else on that workspace.
+    const isOperatorLogin = effectivePath === "/operator/login";
+    const isAdminLogin = effectivePath === "/admin/login";
+    const isAuthRoute = effectivePath.startsWith("/login") || isOperatorLogin || isAdminLogin;
+    const isProtectedRoute =
+      effectivePath.startsWith("/bookings") ||
+      effectivePath.startsWith("/tickets") ||
+      (effectivePath.startsWith("/operator") && !isOperatorLogin) ||
+      (effectivePath.startsWith("/admin") && !isAdminLogin);
+
+    if (!user && isProtectedRoute) {
+      // Relative redirect — on a workspace subdomain this re-enters the
+      // subdomain rewrite above on the next request, landing on that
+      // workspace's own /login page automatically.
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("next", request.nextUrl.pathname);
+      return NextResponse.redirect(url);
+    }
+
+    if (user && isAuthRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+  } catch (error) {
+    console.error("proxy: session refresh/auth-gating failed, falling back to unauthenticated routing —", error);
+  }
+
+  return response;
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except static assets and image optimisation.
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
