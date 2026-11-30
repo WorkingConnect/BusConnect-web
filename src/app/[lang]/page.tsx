@@ -186,7 +186,7 @@ function Features() {
           <div key={title} className="card card-hover p-5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft dark:bg-brand-soft-dark sm:h-9 sm:w-9">
               <ThemedIcon base={icon} size={16} className="sm:hidden" />
-              <ThemedIcon base={icon} size={18} className="hidden sm:block" />
+              <ThemedIcon base={icon} size={18} className="max-sm:hidden" />
             </span>
             <h3 className="mt-3 font-heading text-sm font-semibold sm:text-base">{title}</h3>
             <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400 sm:text-sm">{body}</p>

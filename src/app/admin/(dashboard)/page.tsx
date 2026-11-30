@@ -180,11 +180,11 @@ export default async function AdminOverviewPage() {
   return (
     <div>
       {/* ── Welcome banner ────────────────────────────────────────────────── */}
-      <div className="rounded-lg border border-border bg-brand p-6 text-brand-fg shadow-sm sm:p-8">
-        <h1 className="font-heading text-2xl font-bold tracking-tight">Welcome back, Admin</h1>
-        <p className="mt-1 text-sm text-white/80">{todayDate} · Here&rsquo;s today so far</p>
+      <div className="rounded-2xl bg-brand p-5 text-brand-fg shadow-sm sm:p-6">
+        <h1 className="font-heading text-xl font-bold tracking-tight sm:text-2xl">Welcome back, Admin</h1>
+        <p className="mt-1 text-sm text-white/75">{todayDate} · Here&rsquo;s today so far</p>
 
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <BannerStat
             icon={<Ticket size={15} />}
             label="Bookings today"
@@ -391,22 +391,32 @@ function BannerStat({
   delta: number | null;
 }) {
   return (
-    <div className="rounded-xl bg-white/10 p-4">
-      <div className="flex items-center gap-2 text-white/80">
+    <div className="rounded-xl bg-white/10 p-3.5">
+      <div className="flex items-center gap-2 text-white/70">
         {icon}
         <span className="ui text-xs font-medium">{label}</span>
       </div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="font-heading text-xl font-bold">{value}</span>
-        {delta === null ? (
-          <span className="ui text-xs font-medium text-white/70">vs yesterday: n/a</span>
-        ) : (
-          <span className={`ui flex items-center gap-0.5 text-xs font-semibold ${delta >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-            {delta >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-            {delta >= 0 ? "+" : ""}
-            {delta}%
-          </span>
-        )}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="font-heading text-xl font-bold tabular-nums">{value}</span>
+        <span
+          className={`ui flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            delta === null
+              ? "bg-white/10 text-white/60"
+              : delta >= 0
+                ? "bg-emerald-400/15 text-emerald-300"
+                : "bg-rose-400/15 text-rose-300"
+          }`}
+        >
+          {delta === null ? (
+            "New"
+          ) : (
+            <>
+              {delta >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+              {delta >= 0 ? "+" : ""}
+              {delta}%
+            </>
+          )}
+        </span>
       </div>
     </div>
   );
