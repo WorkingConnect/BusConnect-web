@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Loader2, CreditCard, FlaskConical } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -86,6 +87,13 @@ export function PayButton({ bookingId, holdExpiresAt }: { bookingId: string; hol
           </>
         )}
       </button>
+      <Image
+        src="/payment.jpeg"
+        alt="Visa, Mastercard, UnionPay, and American Express accepted"
+        width={300}
+        height={75}
+        className="mx-auto mt-3 h-6 w-auto opacity-80"
+      />
       {isLocalDev() && (
         <button
           type="button"

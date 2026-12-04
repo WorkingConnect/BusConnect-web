@@ -62,10 +62,10 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
 
       <Section title="3. Payments">
         <p>
-          Card payments are handled entirely by our payment gateway partner (Mastercard Payment Gateway
-          Services, via our banking partner) on their own secure payment page. BusConnect never receives or
-          stores your full card number, expiry date, or CVV. We keep a record of the payment amount, status,
-          and a gateway reference number for receipts and support.
+          Card payments are handled entirely by our payment gateway partner (Dialog Pay Business) on their
+          own secure payment page. BusConnect never receives or stores your full card number, expiry date,
+          or CVV. We keep a record of the payment amount, status, and a gateway reference number for
+          receipts and support.
         </p>
       </Section>
 

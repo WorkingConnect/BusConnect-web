@@ -58,8 +58,8 @@ export default async function HelpCentrePage({ params }: { params: Promise<{ lan
         <div className="card mt-3 px-5 sm:px-6">
           <Faq question="What payment methods are supported?">
             <p>
-              We support Visa, Mastercard, and JustPay from LankaPay, as well as your BusConnect wallet
-              balance if you&apos;ve topped one up.
+              We support Visa, Mastercard, UnionPay, and American Express, as well as your BusConnect
+              wallet balance if you&apos;ve topped one up.
             </p>
           </Faq>
           <Faq question="What is the BusConnect wallet?">
