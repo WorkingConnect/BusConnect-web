@@ -262,9 +262,9 @@ export interface BookingResult {
   amount: number;
 }
 
-export interface MpgsCheckoutSession {
-  sessionId: string;
-  checkoutJsUrl: string;
+export interface DialogCheckoutSession {
+  transactionId: string;
+  url: string;
 }
 
 // ── Public (no token) ────────────────────────────────────────────────────────
@@ -388,13 +388,13 @@ export function getMyReview(accessToken: string, tripId: string) {
 }
 
 export function checkoutBooking(accessToken: string, bookingId: string) {
-  return request<MpgsCheckoutSession>(`/bookings/${bookingId}/pay`, {
+  return request<DialogCheckoutSession>(`/bookings/${bookingId}/pay`, {
     method: 'POST',
     accessToken,
   });
 }
 
-/** Dev-only shortcut that confirms a booking without the real MPGS round
+/** Dev-only shortcut that confirms a booking without the real Dialog round
  *  trip — the API refuses this outright once NODE_ENV=production, so it's
  *  safe to ship the client call unconditionally; the UI just hides the
  *  button outside local development. */
@@ -1186,10 +1186,10 @@ export interface AdminRefund {
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
-  /** How "Process" will actually move money: 'mpgs' (real gateway refund),
+  /** How "Process" will actually move money: 'dialog' (real gateway refund),
    *  'wallet' (credited back to the passenger's balance), or null (no paid
    *  payment on record — falls back to marking it processed manually). */
-  refund_method: 'mpgs' | 'wallet' | string | null;
+  refund_method: 'dialog' | 'wallet' | string | null;
 }
 
 export interface AdminAnalyticsSnapshot {

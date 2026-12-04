@@ -67,7 +67,7 @@ export default async function BookingPage({
   const isPayable = booking.status === "pending" || booking.status === "reserved_unpaid";
   const isCancelled = booking.status === "cancelled";
   // Card and wallet payments both add the operator's own convenience fee
-  // server-side (mpgs.service.ts checkout(), pay_booking_from_wallet()) —
+  // server-side (dialog.service.ts checkout(), pay_booking_from_wallet()) —
   // show it up front, at the operator's actual rate, so what's charged
   // never surprises the payer. Once paid, show what was actually charged
   // (the payments row) rather than recomputing, since a refund/adjustment

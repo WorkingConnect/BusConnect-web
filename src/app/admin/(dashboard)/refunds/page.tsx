@@ -69,7 +69,7 @@ export default async function AdminRefundsPage() {
     <div>
       <h1 className="font-heading text-2xl font-bold tracking-tight">Refunds</h1>
       <p className="ui mt-1 text-sm text-muted-foreground">
-        Card payments are refunded through MPGS and wallet payments are credited back automatically.
+        Card payments are refunded through Dialog and wallet payments are credited back automatically.
         Anything without a paid payment on record falls back to manual processing.
       </p>
 

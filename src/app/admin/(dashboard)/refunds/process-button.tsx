@@ -7,10 +7,10 @@ import { createClient } from "@/lib/supabase/client";
 import { processAdminRefund, ApiError } from "@/lib/api";
 
 // Label + icon reflect what actually happens server-side (admin.service.ts
-// processRefund): a real MPGS gateway refund, a real wallet credit, or (no
+// processRefund): a real Dialog gateway refund, a real wallet credit, or (no
 // paid payment on record — legacy/unknown) just marking it processed.
 const METHOD_META: Record<string, { label: string; icon: typeof Check }> = {
-  mpgs: { label: "Refund via MPGS", icon: CreditCard },
+  dialog: { label: "Refund via Dialog", icon: CreditCard },
   wallet: { label: "Credit wallet", icon: Wallet },
 };
 

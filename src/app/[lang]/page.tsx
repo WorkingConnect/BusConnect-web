@@ -171,7 +171,7 @@ function AppPromo({ dict }: { dict: Dictionary }) {
 function Features() {
   const features = [
     ["live-seat-map", "Live seat maps", "Held seats update instantly, so nobody double-books."],
-    ["secure-refund", "Secure payments", "Pay by card or BusConnect wallet, secured by MPGS."],
+    ["secure-refund", "Secure payments", "Pay by card or BusConnect wallet, secured by Dialog."],
     ["e-ticket", "Instant e-tickets", "QR ticket by SMS and saved in your app."],
     ["live-tracking", "Live bus tracking", "See your bus's live GPS location on the map."],
     ["language", "Three languages", "Book in English, Sinhala or Tamil."],
@@ -237,7 +237,7 @@ function HowItWorks() {
   const steps = [
     ["Search", "Enter your route and date to see every available bus."],
     ["Pick your seat", "Choose your exact seat in real time seat map."],
-    ["Pay securely", "Pay by card or your BusConnect wallet, secured by MPGS."],
+    ["Pay securely", "Pay by card or your BusConnect wallet, secured by Dialog."],
     ["Board with QR", "Get your e-ticket instantly and scan it to board."],
   ];
   return (
