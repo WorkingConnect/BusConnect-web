@@ -219,7 +219,7 @@ export default async function BookingPage({
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-zinc-400">Convenience fee ({convenienceFeePct}%)</dt>
+                <dt className="text-slate-500 dark:text-zinc-400">Convenience fee</dt>
                 <dd>
                   LKR{" "}
                   {(subtotalAfterDiscount * (convenienceFeePct / 100)).toLocaleString("en-LK", {
