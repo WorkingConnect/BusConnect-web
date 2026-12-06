@@ -1,8 +1,20 @@
 import { cookies } from "next/headers";
+import { Manrope } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import { getMyRoles, getOperatorFleet, listPilots, ApiError } from "@/lib/api";
 import { OperatorChrome } from "./sidebar-shell";
 import { AdminModeBanner } from "./admin-mode-banner";
+
+// Operator workspace gets its own typeface (Manrope, matching the clean
+// dashboard reference this redesign is modeled on) — scoped to this layout
+// only, via the CSS var override below, rather than changing the site-wide
+// --font-sans/--font-heading used by the passenger site and admin workspace.
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export default async function OperatorDashboardLayout({
   children,
@@ -38,7 +50,14 @@ export default async function OperatorDashboardLayout({
   // review"); the workspace nav only makes sense once there's an active
   // operator to actually work in.
   if (!role || operatorStatus !== "active") {
-    return <div className="w-full flex-1 px-4 py-12 sm:px-6 lg:px-8">{children}</div>;
+    return (
+      <div
+        className={`${manrope.variable} w-full flex-1 px-4 py-12 sm:px-6 lg:px-8`}
+        style={{ "--font-sans": "var(--font-manrope)", "--font-heading": "var(--font-manrope)" } as React.CSSProperties}
+      >
+        {children}
+      </div>
+    );
   }
 
   // Nav badges — how many of the operator's own buses/pilots are still
@@ -58,7 +77,10 @@ export default async function OperatorDashboardLayout({
   }
 
   return (
-    <div className="flex w-full flex-1 flex-col">
+    <div
+      className={`${manrope.variable} flex w-full flex-1 flex-col`}
+      style={{ "--font-sans": "var(--font-manrope)", "--font-heading": "var(--font-manrope)" } as React.CSSProperties}
+    >
       {adminOperatorId && <AdminModeBanner operatorName={operatorName} />}
       <div className="flex flex-1 flex-col lg:flex-row">
         <OperatorChrome role={role} counts={{ fleet: fleetPending, pilots: pilotsPending }} />

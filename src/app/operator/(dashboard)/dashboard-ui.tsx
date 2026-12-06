@@ -1,9 +1,9 @@
 import { Card } from "@/components/ui/card";
 
-/** Compact metric card used across the operator dashboard (Overview, Pilots,
- *  Fleet, …) — small uppercase label + icon, a bold number, optional meta
- *  line. `feature` elevates one card in solid brand color as the headline
- *  metric (e.g. "Net earned"). */
+/** Clean, spacious metric card used across the operator dashboard (Overview,
+ *  Pilots, Fleet, …) — plain label, a large bold number, a small muted icon,
+ *  optional meta line. `feature` elevates one card in solid brand color as
+ *  the headline metric (e.g. "Net earned"). */
 export function KpiCard({
   icon,
   label,
@@ -20,19 +20,19 @@ export function KpiCard({
   feature?: boolean;
 }) {
   return (
-    <Card className={feature ? "bg-brand text-brand-fg dark:border-brand" : undefined}>
-      <div className="px-3.5 py-3">
+    <Card className={`transition-shadow hover:shadow-lg ${feature ? "bg-brand text-brand-fg dark:border-brand" : ""}`}>
+      <div className="p-6">
         <div className="flex items-center justify-between">
-          <span className={`ui text-[10px] font-semibold uppercase tracking-wide ${feature ? "text-white/75" : "text-muted-foreground"}`}>
+          <span className={`ui text-sm font-medium ${feature ? "text-white/75" : "text-muted-foreground"}`}>
             {label}
           </span>
           <span className={feature ? "text-white/80" : "text-muted-foreground"}>{icon}</span>
         </div>
-        <p className={`font-heading mt-1.5 font-bold tracking-tight tabular-nums ${feature ? "text-base" : "text-xl"}`}>
+        <p className={`font-heading mt-2 font-bold tracking-tight tabular-nums ${feature ? "text-2xl" : "text-3xl"}`}>
           {value}
         </p>
         {meta && (
-          <p className={`ui mt-0.5 flex items-center gap-1 text-[11px] ${feature ? "text-white/70" : "text-muted-foreground"}`}>
+          <p className={`ui mt-1 flex items-center gap-1 text-xs ${feature ? "text-white/70" : "text-muted-foreground"}`}>
             {metaIcon}
             {meta}
           </p>

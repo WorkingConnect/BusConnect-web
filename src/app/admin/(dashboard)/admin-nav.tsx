@@ -37,8 +37,8 @@ export function AdminNav({
             href={href}
             className={`ui flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-colors ${
               active
-                ? "bg-brand-soft text-brand dark:bg-brand-soft-dark dark:text-blue-300"
-                : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+                ? "bg-white text-brand"
+                : "text-white/80 hover:bg-white/10 hover:text-white"
             }`}
           >
             <Icon size={17} strokeWidth={2.2} />

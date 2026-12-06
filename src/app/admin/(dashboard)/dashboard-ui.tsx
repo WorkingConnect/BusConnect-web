@@ -1,8 +1,9 @@
 import { Card } from "@/components/ui/card";
 
-/** Compact metric card used across the admin dashboard — small uppercase
- *  label + icon, a bold number, optional meta line. Mirrors the operator
- *  dashboard's KpiCard so both workspaces read as one system. */
+/** Clean, spacious metric card used across the admin dashboard — plain
+ *  label, a large bold number, a small muted icon, optional meta line.
+ *  Mirrors the operator dashboard's KpiCard so both workspaces read as one
+ *  system. */
 export function KpiCard({
   icon,
   tone,
@@ -17,23 +18,21 @@ export function KpiCard({
   meta?: string;
 }) {
   const TONE: Record<string, string> = {
-    blue: "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
-    emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300",
-    amber: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300",
-    purple: "bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-300",
-    slate: "bg-muted text-muted-foreground",
+    blue: "text-blue-600 dark:text-blue-300",
+    emerald: "text-emerald-600 dark:text-emerald-300",
+    amber: "text-amber-600 dark:text-amber-300",
+    purple: "text-purple-600 dark:text-purple-300",
+    slate: "text-muted-foreground",
   };
   return (
-    <Card>
-      <div className="px-3.5 py-3">
+    <Card className="transition-shadow hover:shadow-lg">
+      <div className="p-6">
         <div className="flex items-center justify-between">
-          <span className="ui text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {label}
-          </span>
-          <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${TONE[tone]}`}>{icon}</span>
+          <span className="ui text-sm font-medium text-muted-foreground">{label}</span>
+          <span className={TONE[tone]}>{icon}</span>
         </div>
-        <p className="font-heading mt-1.5 text-xl font-bold tracking-tight tabular-nums">{value}</p>
-        {meta && <p className="ui mt-0.5 text-[11px] text-muted-foreground">{meta}</p>}
+        <p className="font-heading mt-2 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+        {meta && <p className="ui mt-1 text-xs text-muted-foreground">{meta}</p>}
       </div>
     </Card>
   );

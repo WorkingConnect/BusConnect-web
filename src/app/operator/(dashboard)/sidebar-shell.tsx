@@ -96,7 +96,7 @@ export function OperatorChrome({
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) closeForNavigation();
         }}
-        className={`fixed inset-y-0 left-0 z-[60] w-72 max-w-[82%] transform overflow-y-auto border-r border-border bg-card px-4 py-5 ease-out lg:sticky lg:top-16 lg:z-0 lg:h-[calc(100vh-4rem)] lg:w-64 lg:max-w-none lg:translate-x-0 lg:px-5 lg:py-6 ${
+        className={`fixed inset-y-0 left-0 z-[60] w-72 max-w-[82%] transform overflow-y-auto bg-brand px-4 py-5 ease-out lg:sticky lg:top-16 lg:z-0 lg:h-[calc(100vh-4rem)] lg:w-64 lg:max-w-none lg:translate-x-0 lg:px-5 lg:py-6 ${
           instantClose ? "duration-0" : "duration-300"
         } transition-transform ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
@@ -104,15 +104,15 @@ export function OperatorChrome({
           type="button"
           onClick={dismiss}
           aria-label="Close menu"
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted lg:hidden"
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 lg:hidden"
         >
           <X size={18} strokeWidth={2.2} />
         </button>
         <div className="flex min-h-full flex-col">
-          <p className="ui text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-600">
+          <p className="ui text-xs font-semibold uppercase tracking-wide text-white/50">
             Operator
           </p>
-          <p className="font-heading mb-4 text-base font-bold tracking-tight">Workspace</p>
+          <p className="font-heading mb-4 text-base font-bold tracking-tight text-white">Workspace</p>
           <OperatorNav role={role} counts={counts} />
         </div>
       </aside>
