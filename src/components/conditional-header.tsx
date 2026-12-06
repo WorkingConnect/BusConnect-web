@@ -25,10 +25,10 @@ export async function ConditionalHeader() {
   if (path === "/admin/login" || path === "/operator/login" || path === "/operator/apply") return null;
 
   if (path === "/admin" || path.startsWith("/admin/")) {
-    return <WorkspaceHeader homeHref="/admin" workspace="admin" />;
+    return <WorkspaceHeader workspace="admin" />;
   }
   if (path === "/operator" || path.startsWith("/operator/")) {
-    return <WorkspaceHeader homeHref="/operator" workspace="operator" />;
+    return <WorkspaceHeader workspace="operator" />;
   }
   return <SiteHeader />;
 }

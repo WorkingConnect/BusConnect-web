@@ -96,11 +96,11 @@ export default async function OperatorDashboardLayout({
       {adminOperatorId && <AdminModeBanner operatorName={operatorName} />}
       <div className="flex flex-1 flex-col lg:flex-row">
         <OperatorChrome role={role} counts={{ fleet: fleetPending, pilots: pilotsPending }} />
-        {/* lg:pl-64 matches the sidebar's fixed width — the sidebar is now
-            fixed/out-of-flow (full viewport height, see sidebar-shell.tsx),
-            so content needs explicit padding instead of relying on flex
-            layout to make room for it. */}
-        <div className="min-w-0 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-8 lg:pl-[calc(16rem+2rem)]">{children}</div>
+        {/* lg:pl-72 matches the sidebar's fixed w-64 (16rem) width plus a
+            2rem gap — the sidebar is now fixed/out-of-flow (full viewport
+            height, see sidebar-shell.tsx), so content needs explicit padding
+            instead of relying on flex layout to make room for it. */}
+        <div className="min-w-0 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-8 lg:pl-72">{children}</div>
       </div>
     </div>
   );

@@ -82,11 +82,16 @@ export function AdminChrome({ counts }: { counts?: Counts }) {
         aria-hidden="true"
       />
 
+      {/* Fixed full-height column on desktop (spans the entire viewport from
+          the very top, same as the operator sidebar) rather than sitting
+          below the shared workspace header as a sticky column.
+          WorkspaceHeader adds matching lg:pl-56 so its content never sits
+          underneath it. */}
       <aside
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) closeForNavigation();
         }}
-        className={`fixed inset-y-0 left-0 z-[60] w-72 max-w-[82%] transform overflow-y-auto bg-brand px-4 py-5 ease-out lg:sticky lg:top-16 lg:z-0 lg:h-[calc(100vh-4rem)] lg:w-56 lg:max-w-none lg:translate-x-0 lg:px-4 lg:py-6 ${
+        className={`fixed inset-y-0 left-0 z-[60] w-72 max-w-[82%] transform overflow-y-auto bg-brand px-4 py-5 ease-out lg:w-56 lg:max-w-none lg:translate-x-0 lg:px-4 lg:py-6 ${
           instantClose ? "duration-0" : "duration-300"
         } transition-transform ${open ? "translate-x-0" : "-translate-x-full"}`}
       >

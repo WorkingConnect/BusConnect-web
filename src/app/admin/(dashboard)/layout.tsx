@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Manrope } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import {
   getMyRoles,
@@ -11,6 +12,17 @@ import {
   ApiError,
 } from "@/lib/api";
 import { AdminChrome } from "./admin-chrome";
+
+// Matches the operator workspace's typeface (Manrope, the clean dashboard
+// reference this redesign is modeled on) — scoped to this layout only via
+// the CSS var override below, not the site-wide --font-sans/--font-heading
+// used by the passenger site.
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 // Mirrors operator/(dashboard)/layout.tsx: this is the ONLY thing that
 // actually gates the sidebar chrome — proxy.ts's route guard just checks
@@ -42,7 +54,20 @@ export default async function AdminDashboardLayout({
   }
 
   if (!session) {
-    return <div className="w-full flex-1 px-4 py-10 sm:px-6 lg:px-8">{children}</div>;
+    return (
+      <div
+        className={`${manrope.variable} w-full flex-1 px-4 py-10 sm:px-6 lg:px-8`}
+        style={
+          {
+            "--font-sans": "var(--font-manrope)",
+            "--font-heading": "var(--font-manrope)",
+            "--font-inter": "var(--font-manrope)",
+          } as React.CSSProperties
+        }
+      >
+        {children}
+      </div>
+    );
   }
 
   // Nav badges — how many operators/buses/pilots are awaiting review, and
@@ -74,7 +99,16 @@ export default async function AdminDashboardLayout({
   }
 
   return (
-    <div className="flex w-full flex-1 flex-col lg:flex-row">
+    <div
+      className={`${manrope.variable} flex w-full flex-1 flex-col lg:flex-row`}
+      style={
+        {
+          "--font-sans": "var(--font-manrope)",
+          "--font-heading": "var(--font-manrope)",
+          "--font-inter": "var(--font-manrope)",
+        } as React.CSSProperties
+      }
+    >
       <AdminChrome
         counts={{
           operators: operatorsPending,
@@ -85,7 +119,11 @@ export default async function AdminDashboardLayout({
           payouts: payoutsPending,
         }}
       />
-      <div className="min-w-0 flex-1 px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-8">{children}</div>
+      {/* lg:pl-64 matches the sidebar's fixed w-56 (14rem) width plus a 2rem
+          gap — the sidebar is now fixed/out-of-flow (full viewport height,
+          see admin-chrome.tsx), so content needs explicit padding instead of
+          relying on flex layout to make room for it. */}
+      <div className="min-w-0 flex-1 px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-8 lg:pl-64">{children}</div>
     </div>
   );
 }
