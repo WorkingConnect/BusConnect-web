@@ -10,11 +10,14 @@ import { useT } from "@/lib/i18n/provider";
  * "Become an operator" for visitors who aren't linked to one yet (covers
  * signed-out visitors, the actual target audience for this CTA, and
  * signed-in riders who haven't applied) — swaps to a direct "Operator
- * dashboard" / "Conductor dashboard" link once they are one, so this footer
- * slot always has a relevant next step instead of just disappearing. Mirrors
- * user-menu-dropdown.tsx's dashboard item, which only renders while already
- * inside the operator workspace — this is the passenger-facing site's only
- * other entry point into it.
+ * dashboard" link once they are one, so this footer slot always has a
+ * relevant next step instead of just disappearing. Conductors don't have a
+ * web dashboard at all (they use the separate Pilot mobile app), so this
+ * never distinguishes by operatorRole — "Operator dashboard" covers both
+ * owner and pilot operator_users rows. Mirrors user-menu-dropdown.tsx's
+ * dashboard item, which only renders while already inside the operator
+ * workspace — this is the passenger-facing site's only other entry point
+ * into it.
  */
 export function OperatorFooterLink() {
   const [roles, setRoles] = useState<MyRoles | null>(null);
@@ -52,7 +55,7 @@ export function OperatorFooterLink() {
     return (
       <li>
         <Link href="/operator" className="transition-colors hover:text-foreground">
-          {roles.operatorRole === "pilot" ? tNav("conductorDashboard") : tNav("operatorDashboard")}
+          {tNav("operatorDashboard")}
         </Link>
       </li>
     );

@@ -77,7 +77,7 @@ export function UserMenuDropdown({
               className="gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground"
             >
               <Building2 size={16} className="text-muted-foreground" />
-              {roles.operatorRole === "pilot" ? t("conductorDashboard") : t("operatorDashboard")}
+              {t("operatorDashboard")}
             </DropdownMenuItem>
           )}
           {workspace === "admin" && roles?.isAdmin && (
