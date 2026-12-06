@@ -153,6 +153,7 @@ export async function proxy(request: NextRequest) {
     // reachable at e.g. operator.busconnect.lk/login via the same subdomain
     // rewrite as everything else on that workspace.
     const isOperatorLogin = effectivePath === "/operator/login";
+    const isOperatorApply = effectivePath === "/operator/apply";
     const isAdminLogin = effectivePath === "/admin/login";
     const isAuthRoute = effectivePath.startsWith("/login") || isOperatorLogin || isAdminLogin;
     const isProtectedRoute =
@@ -190,7 +191,12 @@ export async function proxy(request: NextRequest) {
     // cookies are applied via the same setAll callback above (it updates
     // `response`), so they're copied onto the actual redirect response
     // returned here rather than lost on a brand-new one.
-    if (user && effectivePath.startsWith("/operator") && !isOperatorLogin) {
+    //
+    // /operator/apply is explicitly exempt — a passenger applying to become
+    // an operator has no operator_users row yet by definition, that's the
+    // whole point of the page. Without this exemption every applicant got
+    // signed out and bounced to /operator/login before ever seeing the form.
+    if (user && effectivePath.startsWith("/operator") && !isOperatorLogin && !isOperatorApply) {
       const { data: membership } = await supabase
         .from("operator_users")
         .select("operator_id")
