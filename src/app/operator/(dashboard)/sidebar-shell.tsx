@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, MoreHorizontal } from "lucide-react";
-import { Logo } from "@/components/logo";
 import { OperatorNav } from "./operator-nav";
 import { OPERATOR_NAV_ITEMS } from "./operator-nav-items";
 
@@ -91,13 +90,17 @@ export function OperatorChrome({
         aria-hidden="true"
       />
 
-      {/* Sidebar: drawer on mobile, sticky column on desktop. Tapping a nav
-          link closes the drawer instantly (see closeForNavigation above). */}
+      {/* Sidebar: drawer on mobile, a fixed full-height column on desktop —
+          spans the entire viewport height from the very top, same as the
+          reference dashboard, rather than sitting below the shared workspace
+          header. WorkspaceHeader adds matching left padding (lg:pl-64) so its
+          content never sits underneath it. Tapping a nav link closes the
+          drawer instantly on mobile (see closeForNavigation above). */}
       <aside
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) closeForNavigation();
         }}
-        className={`fixed inset-y-0 left-0 z-[60] w-72 max-w-[82%] transform overflow-y-auto bg-brand px-4 py-5 ease-out lg:sticky lg:top-16 lg:z-0 lg:h-[calc(100vh-4rem)] lg:w-64 lg:max-w-none lg:translate-x-0 lg:px-5 lg:py-6 ${
+        className={`fixed inset-y-0 left-0 z-[60] w-72 max-w-[82%] transform overflow-y-auto bg-brand px-4 py-5 ease-out lg:w-64 lg:max-w-none lg:translate-x-0 lg:px-5 lg:py-6 ${
           instantClose ? "duration-0" : "duration-300"
         } transition-transform ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
@@ -110,10 +113,12 @@ export function OperatorChrome({
           <X size={18} strokeWidth={2.2} />
         </button>
         <div className="flex min-h-full flex-col">
-          <div className="mb-5 px-1">
-            <Logo onDark height={26} href="/operator" />
+          <Link href="/operator" className="mb-5 block px-1">
+            <span className="text-lg font-bold text-white">
+              Bus<span className="text-blue-300">Connect</span>
+            </span>
             <p className="ui mt-0.5 text-xs text-white/50">Operator</p>
-          </div>
+          </Link>
           <OperatorNav role={role} counts={counts} />
         </div>
       </aside>

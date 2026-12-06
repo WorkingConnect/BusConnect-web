@@ -45,7 +45,11 @@ export function WorkspaceHeader({
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md transition-colors duration-300">
+    <header
+      className={`sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md transition-colors duration-300 ${
+        workspace === "operator" ? "lg:pl-64" : ""
+      }`}
+    >
       <div className="flex items-center justify-between px-4 py-4 sm:px-5 lg:px-5">
         {workspace === "admin" ? <Logo href={homeHref} height={34} /> : <span />}
         <div className="flex items-center gap-4">

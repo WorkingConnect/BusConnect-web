@@ -225,11 +225,7 @@ export default async function OperatorOverviewPage() {
   // Owner widgets -----------------------------------------------------------
   const routes = role === "owner" ? topRoutes(revenue) : [];
   const routesMax = Math.max(1, ...routes.map((r) => r.net));
-  const busesActive = fleet?.buses.filter((b) => b.status === "active").length ?? 0;
   const busesPending = fleet?.buses.filter((b) => b.status === "pending").length ?? 0;
-  const busesRejected = fleet?.buses.filter((b) => b.status === "rejected").length ?? 0;
-  const busesTotal = fleet?.buses.length ?? 0;
-  const pilotsActive = pilots.filter((p) => p.status === "active").length;
   const pilotsPending = pilots.filter((p) => p.status === "pending").length;
   const cancellationRequests = upcomingTrips.filter((t) => t.cancellation_requested_at).length;
 
@@ -237,22 +233,6 @@ export default async function OperatorOverviewPage() {
     role === "owner"
       ? "Here's your operational overview for today."
       : "Here are the trips you can board today.";
-
-  // Fleet donut segments (circumference for r=46).
-  const C = 2 * Math.PI * 46;
-  let acc = 0;
-  const donutSegments = [
-    { cls: "stroke-emerald-500", n: busesActive },
-    { cls: "stroke-amber-500", n: busesPending },
-    { cls: "stroke-red-500", n: busesRejected },
-  ]
-    .filter((s) => s.n > 0)
-    .map((s) => {
-      const f = s.n / Math.max(1, busesTotal);
-      const seg = { cls: s.cls, dash: `${f * C} ${C - f * C}`, offset: -acc * C };
-      acc += f;
-      return seg;
-    });
 
   return (
     <div>
@@ -278,11 +258,7 @@ export default async function OperatorOverviewPage() {
             <p className="ui mt-1 text-sm text-muted-foreground">{headerSubtitle}</p>
           </div>
         </div>
-        {role === "owner" ? (
-          <Link href="/operator/timetable" className="btn-primary shrink-0">
-            <CalendarRange size={16} /> Manage timetable
-          </Link>
-        ) : (
+        {role === "pilot" && (
           <Link href="/operator/scan" className="btn-primary shrink-0">
             <ScanLine size={16} /> Scan tickets
           </Link>
@@ -346,10 +322,10 @@ export default async function OperatorOverviewPage() {
         </div>
       )}
 
-      {/* ── Owner: top routes + fleet status ────────────────────────────── */}
+      {/* ── Owner: top routes ────────────────────────────────────────────── */}
       {role === "owner" && (
-        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
+        <div className="mt-5">
+          <Card>
             <CardHeader>
               <div>
                 <CardTitle>Top routes by revenue</CardTitle>
@@ -391,70 +367,6 @@ export default async function OperatorOverviewPage() {
                     </li>
                   ))}
                 </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle>Fleet status</CardTitle>
-              <Link href="/operator/fleet" className="ui text-sm font-medium text-brand hover:underline dark:text-blue-400">
-                Manage
-              </Link>
-            </CardHeader>
-            <CardContent className="flex flex-1 flex-col pt-1">
-              {busesTotal === 0 ? (
-                <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-                  <BusIcon size={26} className="text-slate-400 dark:text-zinc-600" />
-                  <p className="ui mt-3 text-sm text-muted-foreground">No buses registered yet.</p>
-                  <Link href="/operator/fleet/register" className="btn-secondary mt-4 text-sm">
-                    <PlusCircle size={15} /> Register a bus
-                  </Link>
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center gap-5">
-                    <div className="relative h-28 w-28 shrink-0">
-                      <svg viewBox="0 0 112 112" className="h-28 w-28 -rotate-90">
-                        <circle cx="56" cy="56" r="46" fill="none" strokeWidth="13" className="stroke-border" />
-                        {donutSegments.map((s, i) => (
-                          <circle
-                            key={i}
-                            cx="56"
-                            cy="56"
-                            r="46"
-                            fill="none"
-                            strokeWidth="13"
-                            className={s.cls}
-                            strokeDasharray={s.dash}
-                            strokeDashoffset={s.offset}
-                          />
-                        ))}
-                      </svg>
-                      <div className="absolute inset-0 grid place-items-center text-center">
-                        <div>
-                          <span className="font-heading block text-2xl font-bold leading-none tabular-nums">
-                            {busesTotal}
-                          </span>
-                          <span className="ui text-[11px] text-muted-foreground">
-                            {busesTotal === 1 ? "bus" : "buses"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <ul className="ui flex-1 space-y-2 text-sm">
-                      <FleetRow color="bg-emerald-500" label="In service" count={busesActive} />
-                      <FleetRow color="bg-amber-500" label="Pending" count={busesPending} />
-                      {busesRejected > 0 && <FleetRow color="bg-red-500" label="Rejected" count={busesRejected} />}
-                    </ul>
-                  </div>
-                  <div className="ui mt-auto flex items-center justify-between border-t border-border pt-4 text-sm">
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <Users size={15} /> Crew
-                    </span>
-                    <span className="font-semibold tabular-nums">{pilotsActive} active</span>
-                  </div>
-                </>
               )}
             </CardContent>
           </Card>
@@ -585,18 +497,6 @@ export default async function OperatorOverviewPage() {
         )}
       </section>
     </div>
-  );
-}
-
-function FleetRow({ color, label, count }: { color: string; label: string; count: number }) {
-  return (
-    <li className="flex items-center justify-between">
-      <span className="flex items-center gap-2 text-muted-foreground">
-        <span className={`h-2.5 w-2.5 rounded-full ${color}`} />
-        {label}
-      </span>
-      <span className="font-semibold tabular-nums">{count}</span>
-    </li>
   );
 }
 

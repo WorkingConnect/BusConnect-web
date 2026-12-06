@@ -53,7 +53,13 @@ export default async function OperatorDashboardLayout({
     return (
       <div
         className={`${manrope.variable} w-full flex-1 px-4 py-12 sm:px-6 lg:px-8`}
-        style={{ "--font-sans": "var(--font-manrope)", "--font-heading": "var(--font-manrope)" } as React.CSSProperties}
+        style={
+          {
+            "--font-sans": "var(--font-manrope)",
+            "--font-heading": "var(--font-manrope)",
+            "--font-inter": "var(--font-manrope)",
+          } as React.CSSProperties
+        }
       >
         {children}
       </div>
@@ -79,12 +85,22 @@ export default async function OperatorDashboardLayout({
   return (
     <div
       className={`${manrope.variable} flex w-full flex-1 flex-col`}
-      style={{ "--font-sans": "var(--font-manrope)", "--font-heading": "var(--font-manrope)" } as React.CSSProperties}
+      style={
+        {
+          "--font-sans": "var(--font-manrope)",
+          "--font-heading": "var(--font-manrope)",
+          "--font-inter": "var(--font-manrope)",
+        } as React.CSSProperties
+      }
     >
       {adminOperatorId && <AdminModeBanner operatorName={operatorName} />}
       <div className="flex flex-1 flex-col lg:flex-row">
         <OperatorChrome role={role} counts={{ fleet: fleetPending, pilots: pilotsPending }} />
-        <div className="min-w-0 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-8">{children}</div>
+        {/* lg:pl-64 matches the sidebar's fixed width — the sidebar is now
+            fixed/out-of-flow (full viewport height, see sidebar-shell.tsx),
+            so content needs explicit padding instead of relying on flex
+            layout to make room for it. */}
+        <div className="min-w-0 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-8 lg:pl-[calc(16rem+2rem)]">{children}</div>
       </div>
     </div>
   );
