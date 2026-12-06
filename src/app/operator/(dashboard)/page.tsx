@@ -40,6 +40,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusChip } from "@/components/status-chip";
 import { KpiCard, EmptyState } from "./dashboard-ui";
+import { SetWorkspaceHeaderTitle } from "@/lib/workspace-header-title";
 
 const COLOMBO = "Asia/Colombo";
 
@@ -236,34 +237,16 @@ export default async function OperatorOverviewPage() {
 
   return (
     <div>
+      <SetWorkspaceHeaderTitle title={`${greeting()}, ${operator.name}`} subtitle={headerSubtitle} />
+
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          {operator.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={operator.logo_url}
-              alt={`${operator.name} logo`}
-              className="h-14 w-14 shrink-0 rounded-2xl border border-slate-200 object-cover dark:border-zinc-800"
-            />
-          ) : (
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand dark:bg-brand-soft-dark dark:text-blue-300">
-              <BusIcon size={24} />
-            </div>
-          )}
-          <div>
-            <h1 className="font-heading text-[28px] font-bold leading-tight tracking-tight">
-              {greeting()}, {operator.name}
-            </h1>
-            <p className="ui mt-1 text-sm text-muted-foreground">{headerSubtitle}</p>
-          </div>
-        </div>
-        {role === "pilot" && (
+      {role === "pilot" && (
+        <div className="flex justify-end">
           <Link href="/operator/scan" className="btn-primary shrink-0">
             <ScanLine size={16} /> Scan tickets
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ── Conductor/driver: your assigned bus ─────────────────────────── */}
       {role === "pilot" && (

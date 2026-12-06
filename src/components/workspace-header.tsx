@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 import { useIdentity } from "@/lib/use-identity";
+import { useWorkspaceHeaderTitle } from "@/lib/workspace-header-title";
 
 /**
  * Minimal header for the operator/admin dashboards — no passenger nav
@@ -21,9 +21,10 @@ import { useIdentity } from "@/lib/use-identity";
  * against. Admin keeps the logo + UserMenu dropdown unchanged (out of scope
  * for this pass).
  *
- * The name/role block mirrors the sidebar's identity — same brand-colored
- * system, so the workspace reads as one coherent shell rather than a plain
- * site header bolted above a colored sidebar.
+ * The left side shows whatever page-specific title the current operator page
+ * published via SetWorkspaceHeaderTitle (e.g. the Overview page's "Good
+ * afternoon, X" greeting) — blank on pages that don't set one, since this
+ * header has no title of its own to fall back to.
  */
 export function WorkspaceHeader({
   homeHref,
@@ -34,7 +35,7 @@ export function WorkspaceHeader({
 }) {
   const { identity, signOut } = useIdentity();
   const router = useRouter();
-  const roleLabel = workspace === "admin" ? "Admin" : "Operator";
+  const pageTitle = useWorkspaceHeaderTitle();
 
   async function handleSignOut() {
     await signOut();
@@ -51,13 +52,22 @@ export function WorkspaceHeader({
       }`}
     >
       <div className="flex items-center justify-between px-4 py-4 sm:px-5 lg:px-5">
-        {workspace === "admin" ? <Logo href={homeHref} height={34} /> : <span />}
+        {workspace === "admin" ? (
+          <Logo href={homeHref} height={34} />
+        ) : pageTitle ? (
+          <div>
+            <p className="font-heading text-lg font-bold leading-tight tracking-tight">{pageTitle.title}</p>
+            {pageTitle.subtitle && <p className="ui text-xs text-muted-foreground">{pageTitle.subtitle}</p>}
+          </div>
+        ) : (
+          <span />
+        )}
         <div className="flex items-center gap-4">
-          {identity && (
+          {workspace === "admin" && identity && (
             <div className="ui hidden text-right sm:block">
               <p className="text-sm font-semibold text-foreground">{identity.fullName || identity.email}</p>
               <p className="text-xs text-muted-foreground">
-                {identity.fullName ? `${identity.email} · ${roleLabel}` : roleLabel}
+                {identity.fullName ? `${identity.email} · Admin` : "Admin"}
               </p>
             </div>
           )}
@@ -68,9 +78,8 @@ export function WorkspaceHeader({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand"
+                className="rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand"
               >
-                <LogOut size={14} />
                 Sign out
               </button>
             )}

@@ -14,6 +14,7 @@ import { ConditionalFooter } from "@/components/conditional-footer";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
+import { WorkspaceHeaderTitleProvider } from "@/lib/workspace-header-title";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
@@ -157,8 +158,10 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <I18nProvider locale={locale} dict={dict}>
-          <ConditionalHeader />
-          <main className="flex flex-1 flex-col pb-16 lg:pb-0">{children}</main>
+          <WorkspaceHeaderTitleProvider>
+            <ConditionalHeader />
+            <main className="flex flex-1 flex-col pb-16 lg:pb-0">{children}</main>
+          </WorkspaceHeaderTitleProvider>
           <ConditionalFooter />
         </I18nProvider>
       </body>
