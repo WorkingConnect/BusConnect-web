@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
@@ -12,10 +14,12 @@ import { useIdentity } from "@/lib/use-identity";
  * SiteHeader is what actually makes these feel like distinct workspaces
  * instead of the passenger site with an extra sidebar bolted on.
  *
- * The operator workspace skips UserMenu entirely — OperatorNav's own
- * sign-out at the bottom of the sidebar covers that, and duplicating it in
- * a dropdown here was redundant. Admin still gets it (no sidebar
- * equivalent yet).
+ * The operator workspace's own logo now lives at the top of its sidebar
+ * (see sidebar-shell.tsx), so this header skips it there to avoid showing
+ * the wordmark twice — and gets its own plain "Sign out" button here instead
+ * of a dropdown, matching the clean dashboard reference this was redesigned
+ * against. Admin keeps the logo + UserMenu dropdown unchanged (out of scope
+ * for this pass).
  *
  * The name/role block mirrors the sidebar's identity — same brand-colored
  * system, so the workspace reads as one coherent shell rather than a plain
@@ -28,13 +32,22 @@ export function WorkspaceHeader({
   homeHref: string;
   workspace: "operator" | "admin";
 }) {
-  const { identity } = useIdentity();
+  const { identity, signOut } = useIdentity();
+  const router = useRouter();
   const roleLabel = workspace === "admin" ? "Admin" : "Operator";
+
+  async function handleSignOut() {
+    await signOut();
+    // Plain "/login", not localizePath — operator/admin routes aren't locale
+    // prefixed, so /en/login would 404.
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md transition-colors duration-300">
       <div className="flex items-center justify-between px-4 py-4 sm:px-5 lg:px-5">
-        <Logo href={homeHref} height={34} />
+        {workspace === "admin" ? <Logo href={homeHref} height={34} /> : <span />}
         <div className="flex items-center gap-4">
           {identity && (
             <div className="ui hidden text-right sm:block">
@@ -47,6 +60,16 @@ export function WorkspaceHeader({
           <div className="ui flex items-center gap-3 text-sm">
             <ThemeToggle />
             {workspace === "admin" && <UserMenu workspace={workspace} />}
+            {workspace === "operator" && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand"
+              >
+                <LogOut size={14} />
+                Sign out
+              </button>
+            )}
           </div>
         </div>
       </div>

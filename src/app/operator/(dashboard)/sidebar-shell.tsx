@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, MoreHorizontal } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { OperatorNav } from "./operator-nav";
 import { OPERATOR_NAV_ITEMS } from "./operator-nav-items";
 
@@ -109,10 +110,10 @@ export function OperatorChrome({
           <X size={18} strokeWidth={2.2} />
         </button>
         <div className="flex min-h-full flex-col">
-          <p className="ui text-xs font-semibold uppercase tracking-wide text-white/50">
-            Operator
-          </p>
-          <p className="font-heading mb-4 text-base font-bold tracking-tight text-white">Workspace</p>
+          <div className="mb-5 px-1">
+            <Logo onDark height={26} href="/operator" />
+            <p className="ui mt-0.5 text-xs text-white/50">Operator</p>
+          </div>
           <OperatorNav role={role} counts={counts} />
         </div>
       </aside>
