@@ -3,18 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getMyRoles } from "@/lib/api";
+import { getMyRoles, type MyRoles } from "@/lib/api";
 import { useT } from "@/lib/i18n/provider";
 
 /**
- * "Become an operator" — shown only to visitors who aren't already linked to
- * one (covers signed-out visitors, the actual target audience for this CTA,
- * and signed-in riders who haven't applied). Hidden once already an owner or
- * pilot of any status — they use the account menu's dashboard link instead.
+ * "Become an operator" for visitors who aren't linked to one yet (covers
+ * signed-out visitors, the actual target audience for this CTA, and
+ * signed-in riders who haven't applied) — swaps to a direct "Operator
+ * dashboard" / "Conductor dashboard" link once they are one, so this footer
+ * slot always has a relevant next step instead of just disappearing. Mirrors
+ * user-menu-dropdown.tsx's dashboard item, which only renders while already
+ * inside the operator workspace — this is the passenger-facing site's only
+ * other entry point into it.
  */
 export function OperatorFooterLink() {
-  const [isOperator, setIsOperator] = useState<boolean | null>(null);
-  const t = useT("footer");
+  const [roles, setRoles] = useState<MyRoles | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const tFooter = useT("footer");
+  const tNav = useT("nav");
 
   useEffect(() => {
     let cancelled = false;
@@ -24,14 +30,14 @@ export function OperatorFooterLink() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        if (!cancelled) setIsOperator(false);
+        if (!cancelled) setLoaded(true);
         return;
       }
       try {
-        const roles = await getMyRoles(session.access_token);
-        if (!cancelled) setIsOperator(roles.isOperator);
-      } catch {
-        if (!cancelled) setIsOperator(false);
+        const myRoles = await getMyRoles(session.access_token);
+        if (!cancelled) setRoles(myRoles);
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     }
     void load();
@@ -40,7 +46,17 @@ export function OperatorFooterLink() {
     };
   }, []);
 
-  if (isOperator !== false) return null;
+  if (!loaded) return null;
+
+  if (roles?.isOperator) {
+    return (
+      <li>
+        <Link href="/operator" className="transition-colors hover:text-foreground">
+          {roles.operatorRole === "pilot" ? tNav("conductorDashboard") : tNav("operatorDashboard")}
+        </Link>
+      </li>
+    );
+  }
 
   return (
     <li>
@@ -53,7 +69,7 @@ export function OperatorFooterLink() {
         rel="noopener noreferrer"
         className="transition-colors hover:text-foreground"
       >
-        {t("becomeOperator")}
+        {tFooter("becomeOperator")}
       </Link>
     </li>
   );
