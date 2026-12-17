@@ -7,6 +7,9 @@ import { Loader2, CreditCard, FlaskConical } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { checkoutBooking, devConfirmPayment, ApiError } from "@/lib/api";
 import { useSecondsUntil } from "./hold-timer";
+import { TurnstileWidget } from "@/components/turnstile-widget";
+
+const TURNSTILE_ENABLED = !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 /** Only ever true when the page is actually loaded from localhost — this
  *  button hits a backend route that self-refuses in production regardless,
@@ -20,6 +23,7 @@ export function PayButton({ bookingId, holdExpiresAt }: { bookingId: string; hol
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   // The API also refuses an expired hold (dialog.service.ts checkout(),
   // 0102's confirm_booking_paid guard) — this just avoids sending a payer
   // into Dialog's hosted checkout only to have it rejected on return.
@@ -61,7 +65,7 @@ export function PayButton({ bookingId, holdExpiresAt }: { bookingId: string; hol
         return;
       }
 
-      const { url } = await checkoutBooking(session.access_token, bookingId);
+      const { url } = await checkoutBooking(session.access_token, bookingId, turnstileToken ?? undefined);
       // Full-page redirect to Dialog's own hosted checkout page — unlike
       // MPGS's checkout.min.js SDK overlay, Dialog's Connect API hands back
       // a ready-to-use URL, so there's no client-side script to load or
@@ -74,9 +78,16 @@ export function PayButton({ bookingId, holdExpiresAt }: { bookingId: string; hol
     }
   }
 
+  const payDisabled = busy || holdExpired || (TURNSTILE_ENABLED && !turnstileToken);
+
   return (
     <div>
-      <button type="button" onClick={pay} disabled={busy || holdExpired} className="btn-primary w-full">
+      {TURNSTILE_ENABLED && (
+        <div className="mb-3">
+          <TurnstileWidget onToken={setTurnstileToken} />
+        </div>
+      )}
+      <button type="button" onClick={pay} disabled={payDisabled} className="btn-primary w-full">
         {busy ? (
           <>
             <Loader2 size={18} className="animate-spin" /> Redirecting to secure checkout…
