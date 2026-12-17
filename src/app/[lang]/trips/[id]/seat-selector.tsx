@@ -94,22 +94,26 @@ export function SeatSelector(props: Props) {
     setSeatStates(next);
   }, [supabase, tripId]);
 
-  // Live seat updates: anyone holding/booking/blocking/releasing a seat on this trip.
-  // The topic includes a random suffix, unique per effect run, rather than
-  // just `seat_holds:${tripId}` — the cleanup below fires removeChannel()
-  // without awaiting it (effect cleanups can't be async), so a fast
-  // remount reusing the same topic name can have supabase-js hand back the
-  // still-subscribing old channel instead of a fresh one, and calling
-  // `.on()` on an already-subscribed channel throws. A unique topic per
-  // instance makes that collision impossible regardless of timing.
+  // Live seat updates: anyone holding/booking/blocking/releasing a seat on this
+  // trip. Broadcast, not postgres_changes — a DB trigger (0123_seat_holds_
+  // broadcast_only.sql) sends an explicitly-constructed, safe-columns-only
+  // payload on the `seat_holds:${tripId}` topic. postgres_changes would read
+  // the raw WAL row (held_by/booking_id included, not just the columns this
+  // component selects) straight to every anonymous visitor on this page —
+  // Realtime isn't subject to the column-level grants 0113 locked down for
+  // REST. The handler still ignores the payload content and just re-fetches
+  // via refreshSeats()'s column-scoped REST query, so this only changes the
+  // transport, not the data flow.
+  //
+  // The topic channel name is NOT suffixed with a random id here (unlike the
+  // old postgres_changes subscription) — Broadcast topics are just string
+  // labels matched against what the trigger sends (`seat_holds:${tripId}`),
+  // not a resource that can collide across mounts the way a postgres_changes
+  // subscription's internal state could.
   useEffect(() => {
     const channel = supabase
-      .channel(`seat_holds:${tripId}:${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "seat_holds", filter: `trip_id=eq.${tripId}` },
-        () => void refreshSeats(),
-      )
+      .channel(`seat_holds:${tripId}`)
+      .on("broadcast", { event: "seat_update" }, () => void refreshSeats())
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
