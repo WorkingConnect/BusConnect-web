@@ -1640,6 +1640,55 @@ export function getAdminWalletOverview(accessToken: string) {
   return request<AdminWalletOverview>('/admin/wallets', { accessToken });
 }
 
+// ── Security Center ──────────────────────────────────────────────────────────
+
+export interface SecurityEvent {
+  id: string;
+  event_type: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  user_id: string | null;
+  phone: string | null;
+  ip: string | null;
+  user_agent: string | null;
+  endpoint: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface SecurityOverview {
+  total24h: number;
+  highSeverity24h: number;
+  recentHighSeverity: SecurityEvent[];
+}
+
+export interface SuspiciousUserFlag {
+  user_id: string;
+  event_type: string;
+  severity: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export function getSecurityOverview(accessToken: string) {
+  return request<SecurityOverview>('/admin/security/overview', { accessToken });
+}
+
+export function getSecurityEvents(
+  accessToken: string,
+  params: { severity?: string; eventType?: string; limit?: number } = {},
+) {
+  const qs = new URLSearchParams(
+    Object.entries(params)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, String(v)]),
+  ).toString();
+  return request<SecurityEvent[]>(`/admin/security/events${qs ? `?${qs}` : ''}`, { accessToken });
+}
+
+export function getSuspiciousUsers(accessToken: string) {
+  return request<SuspiciousUserFlag[]>('/admin/security/suspicious-users', { accessToken });
+}
+
 export function listAllAdminBookings(accessToken: string) {
   return request<AdminBooking[]>('/admin/bookings/all', { accessToken });
 }

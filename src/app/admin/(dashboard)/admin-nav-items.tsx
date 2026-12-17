@@ -16,6 +16,7 @@ import {
   Megaphone,
   MapPin,
   Tag,
+  ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
 
@@ -50,4 +51,5 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "Bookings", short: "Bookings", href: "/admin/bookings", icon: Search, mobile: false },
   { label: "Hire Listings", short: "Hire", href: "/admin/hire-listings", icon: Megaphone, mobile: false },
   { label: "Offers", short: "Offers", href: "/admin/offers", icon: Tag, mobile: false },
+  { label: "Security", short: "Security", href: "/admin/security", icon: ShieldAlert, mobile: false },
 ];
