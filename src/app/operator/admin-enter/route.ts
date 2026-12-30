@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getMyRoles } from "@/lib/api";
 
 const ADMIN_OPERATOR_COOKIE = "admin_operator_id";
 
@@ -17,21 +18,17 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL("/admin/login", request.url));
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) return NextResponse.redirect(new URL("/admin/login", request.url));
 
-  const { data: adminRow } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const isAdmin = await getMyRoles(session.access_token).then((r) => r.isAdmin).catch(() => false);
   // On operator.busconnect.lk the clean root ("/") already resolves to the
   // dashboard via proxy.ts's subdomain rewrite; off that subdomain (main
   // domain or local dev) it needs the explicit /operator prefix.
   const host = request.headers.get("host") ?? "";
   const landing = host.startsWith("operator.") ? "/" : "/operator";
-  if (!adminRow) return NextResponse.redirect(new URL(landing, request.url));
+  if (!isAdmin) return NextResponse.redirect(new URL(landing, request.url));
 
   const res = NextResponse.redirect(new URL(landing, request.url));
   res.cookies.set(ADMIN_OPERATOR_COOKIE, operatorId, {

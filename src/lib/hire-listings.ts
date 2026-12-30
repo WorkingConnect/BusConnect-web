@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
-import { createPublicClient } from '@/lib/supabase/public';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api';
 
 /**
  * Bus hire listings — a classifieds board, deliberately separate from the
@@ -39,8 +40,6 @@ export interface HireListing {
   created_at: string;
 }
 
-const LISTING_COLUMNS =
-  'id, posted_by, title, description, bus_type, condition, seat_count, is_ac, bus_model, manufacturing_year, features, price_amount, price_type, min_hire_duration, area, suitable_for, province, district, city, contact_name, contact_phone, contact_whatsapp, preferred_contact_method, driver_included, images, moderation_status, is_archived, created_at';
 
 /** Same value/label vocabulary as BusConnect-mobile's post form — kept in
  * sync manually since these are two separate apps. */
@@ -161,19 +160,14 @@ export function getContactVisibility(listing: {
  */
 export const listHireListings = unstable_cache(
   async (): Promise<HireListing[]> => {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from('bus_hire_listings')
-      .select(LISTING_COLUMNS)
-      .eq('moderation_status', 'approved')
-      .eq('is_archived', false)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('listHireListings: falling back to empty list —', error.message);
+    try {
+      const res = await fetch(`${API_BASE}/public/hire-listings`);
+      if (!res.ok) throw new Error(res.statusText);
+      return await res.json();
+    } catch (e) {
+      console.error('listHireListings: falling back to empty list —', (e as Error).message);
       return [];
     }
-    return data ?? [];
   },
   ['hire-listings'],
   { revalidate: 300 },
@@ -181,20 +175,15 @@ export const listHireListings = unstable_cache(
 
 export const getHireListing = unstable_cache(
   async (id: string): Promise<HireListing | null> => {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from('bus_hire_listings')
-      .select(LISTING_COLUMNS)
-      .eq('id', id)
-      .eq('moderation_status', 'approved')
-      .eq('is_archived', false)
-      .maybeSingle();
-
-    if (error) {
-      console.error('getHireListing:', error.message);
+    try {
+      const res = await fetch(`${API_BASE}/public/hire-listings/${id}`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(res.statusText);
+      return await res.json();
+    } catch (e) {
+      console.error('getHireListing:', (e as Error).message);
       return null;
     }
-    return data;
   },
   ['hire-listing'],
   { revalidate: 300 },

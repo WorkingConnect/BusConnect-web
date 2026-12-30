@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -29,21 +29,11 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // Signed in via Google -> Google owns the email; signed in via phone OTP ->
-  // that phone number is the login credential itself. Either way, the field
-  // that identifies the account isn't safe to edit here.
-  const [provider, setProvider] = useState<string | null>(null);
-
-  useEffect(() => {
-    void createClient()
-      .auth.getSession()
-      .then(({ data: { session } }) => {
-        setProvider(session?.user.app_metadata?.provider ?? null);
-      });
-  }, []);
-
-  const emailLocked = provider === "google";
-  const phoneLocked = provider === "phone";
+  // Every account signs in by phone + password — that phone number is the
+  // login credential itself, so it isn't safe to edit here. Email has no
+  // such role and stays editable.
+  const emailLocked = false;
+  const phoneLocked = true;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

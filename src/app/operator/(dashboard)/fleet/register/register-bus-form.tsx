@@ -71,15 +71,15 @@ export function RegisterBusForm() {
 
       setStatus("Uploading photos…");
       const frontImageUrl = frontImage
-        ? await uploadBusImage(session.user.id, frontImage, "front")
+        ? await uploadBusImage(session.access_token, frontImage, "front")
         : undefined;
-      const side1Url = sideImage1 ? await uploadBusImage(session.user.id, sideImage1, "side-1") : undefined;
-      const side2Url = sideImage2 ? await uploadBusImage(session.user.id, sideImage2, "side-2") : undefined;
+      const side1Url = sideImage1 ? await uploadBusImage(session.access_token, sideImage1, "side-1") : undefined;
+      const side2Url = sideImage2 ? await uploadBusImage(session.access_token, sideImage2, "side-2") : undefined;
       const interiorImageUrl = interiorImage
-        ? await uploadBusImage(session.user.id, interiorImage, "interior")
+        ? await uploadBusImage(session.access_token, interiorImage, "interior")
         : undefined;
       const seatLayoutImageUrl = seatLayoutImage
-        ? await uploadBusImage(session.user.id, seatLayoutImage, "seat-layout")
+        ? await uploadBusImage(session.access_token, seatLayoutImage, "seat-layout")
         : undefined;
       const sideImageUrls = [side1Url, side2Url].filter((u): u is string => !!u);
 

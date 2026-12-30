@@ -7,12 +7,14 @@ import { createClient } from "@/lib/supabase/client";
 import {
   createHold,
   createBooking,
+  getSeatmap,
   ApiError,
   type SeatLayout,
   type SeatState,
   type TripStopTime,
   type TravelMode,
 } from "@/lib/api";
+import { subscribeToRoom } from "@/lib/realtime";
 import { layoutToGrid } from "@/lib/seat-layout";
 import { TRAVEL_MODE_OPTIONS } from "@/lib/travel-modes";
 import { TravelModeIcon } from "@/components/travel-mode-icon";
@@ -42,7 +44,6 @@ export function SeatSelector(props: Props) {
   const { tripId, seatCount, farePerSeat, fromStopId, toStopId, stops } = props;
   const router = useRouter();
   const pathname = usePathname();
-  const supabase = useMemo(() => createClient(), []);
 
   const boardableStops = useMemo(() => stops.filter((s) => s.can_board), [stops]);
   const droppableStops = useMemo(() => stops.filter((s) => s.can_drop), [stops]);
@@ -69,56 +70,24 @@ export function SeatSelector(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  // Pull the current per-seat status straight from Supabase (public read).
+  // Pull the current per-seat status from BusConnect-api's own seatmap
+  // endpoint (get_trip_seatmap) — replaces the old direct-Supabase read.
   const refreshSeats = useCallback(async () => {
-    const { data } = await supabase
-      .from("seat_holds")
-      .select("seat_no, status, gender, expires_at")
-      .eq("trip_id", tripId);
-    if (!data) return;
-    const now = Date.now();
-    const next = new Map<string, SeatState>();
-    for (const h of data) {
-      const active =
-        h.status === "booked" ||
-        h.status === "blocked" ||
-        (h.status === "held" && new Date(h.expires_at).getTime() > now);
-      if (active) {
-        next.set(h.seat_no, {
-          seat_no: h.seat_no,
-          status: h.status === "held" ? "held" : (h.status as "booked" | "blocked"),
-          gender: (h.gender as "male" | "female" | null) ?? null,
-        });
-      }
-    }
+    const seatmap = await getSeatmap(tripId).catch(() => null);
+    if (!seatmap) return;
+    const next = new Map<string, SeatState>(seatmap.seats.map((s) => [s.seat_no, s]));
     setSeatStates(next);
-  }, [supabase, tripId]);
+  }, [tripId]);
 
-  // Live seat updates: anyone holding/booking/blocking/releasing a seat on this
-  // trip. Broadcast, not postgres_changes — a DB trigger (0123_seat_holds_
-  // broadcast_only.sql) sends an explicitly-constructed, safe-columns-only
-  // payload on the `seat_holds:${tripId}` topic. postgres_changes would read
-  // the raw WAL row (held_by/booking_id included, not just the columns this
-  // component selects) straight to every anonymous visitor on this page —
-  // Realtime isn't subject to the column-level grants 0113 locked down for
-  // REST. The handler still ignores the payload content and just re-fetches
-  // via refreshSeats()'s column-scoped REST query, so this only changes the
-  // transport, not the data flow.
-  //
-  // The topic channel name is NOT suffixed with a random id here (unlike the
-  // old postgres_changes subscription) — Broadcast topics are just string
-  // labels matched against what the trigger sends (`seat_holds:${tripId}`),
-  // not a resource that can collide across mounts the way a postgres_changes
-  // subscription's internal state could.
+  // Live seat updates: anyone holding/booking/blocking/releasing a seat on
+  // this trip. The server-side emit (RealtimeService.emitSeatUpdate) carries
+  // no row data at all — just a bare signal — so there's nothing to leak to
+  // an anonymous visitor the way postgres_changes's raw WAL passthrough
+  // could (see 0123_seat_holds_broadcast_only.sql, which this supersedes).
+  // The handler re-fetches via the same seatmap REST call either way.
   useEffect(() => {
-    const channel = supabase
-      .channel(`seat_holds:${tripId}`)
-      .on("broadcast", { event: "seat_update" }, () => void refreshSeats())
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [supabase, tripId, refreshSeats]);
+    return subscribeToRoom(`seat_holds:${tripId}`, "seat_update", () => void refreshSeats());
+  }, [tripId, refreshSeats]);
 
   // Dismiss the gender popover on an outside click.
   useEffect(() => {
@@ -177,7 +146,7 @@ export function SeatSelector(props: Props) {
 
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await createClient().auth.getSession();
     if (!session) {
       router.push(`/login?next=/trips/${tripId}`);
       return;

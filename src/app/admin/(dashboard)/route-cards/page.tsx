@@ -194,7 +194,7 @@ function RouteCardEditor({
           data: { session },
         } = await supabase.auth.getSession();
         if (!session) throw new ApiError(401, "Please sign in.");
-        imageUrl = await uploadRouteImage(session.user.id, imageFile, editor.id);
+        imageUrl = await uploadRouteImage(session.access_token, imageFile, editor.id);
       }
 
       const body = { name: editor.name.trim(), imageUrl };

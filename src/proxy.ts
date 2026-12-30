@@ -1,7 +1,25 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { COOKIE_DOMAIN } from "@/lib/supabase/cookie-domain";
+import { createAuthClient, type CookieAdapter } from "@/lib/auth/client-factory";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api";
+
+/** Minimal /me/roles read — avoids pulling the full lib/api.ts client (and
+ *  its Next.js `cookies()`-dependent admin-operator-id helper) into the Edge
+ *  middleware bundle for one field. */
+async function fetchIsOperatorOrAdmin(accessToken: string): Promise<{ isOperator: boolean; isAdmin: boolean }> {
+  try {
+    const res = await fetch(`${API_BASE}/me/roles`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return { isOperator: false, isAdmin: false };
+    const body = await res.json();
+    return { isOperator: !!body.isOperator, isAdmin: !!body.isAdmin };
+  } catch {
+    return { isOperator: false, isAdmin: false };
+  }
+}
 
 // Passenger routes that live under app/[lang]/ and get a locale prefix.
 // Everything else (operator, admin, auth, api, assets) stays un-prefixed.
@@ -116,37 +134,35 @@ export async function proxy(request: NextRequest) {
 
   let response = freshResponse();
 
-  // Session refresh + auth-gating is best-effort: if Supabase (or anything
-  // in this block) throws for any reason — bad env var, transient network
-  // failure, an Edge Runtime incompatibility — core routing (the locale
-  // redirect and subdomain rewrite already computed above) must still go
-  // out, rather than the whole proxy invocation failing and Vercel's edge
-  // surfacing that as a blanket 404 on every request site-wide.
+  // Session refresh + auth-gating is best-effort: if anything in this block
+  // throws for any reason — bad env var, transient network failure, an Edge
+  // Runtime incompatibility — core routing (the locale redirect and
+  // subdomain rewrite already computed above) must still go out, rather
+  // than the whole proxy invocation failing and Vercel's edge surfacing
+  // that as a blanket 404 on every request site-wide.
   try {
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-      {
-        cookieOptions: { domain: COOKIE_DOMAIN },
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-            response = freshResponse();
-            cookiesToSet.forEach(({ name, value, options }) =>
-              response.cookies.set(name, value, options),
-            );
-          },
-        },
+    const cookieAdapter: CookieAdapter = {
+      get(name) {
+        return request.cookies.get(name)?.value;
       },
-    );
+      set(name, value, maxAgeSeconds) {
+        request.cookies.set(name, value);
+        response = freshResponse();
+        response.cookies.set(name, value, { maxAge: maxAgeSeconds, path: "/", domain: COOKIE_DOMAIN, sameSite: "lax" });
+      },
+      remove(name) {
+        request.cookies.set(name, "");
+        response = freshResponse();
+        response.cookies.set(name, "", { maxAge: 0, path: "/", domain: COOKIE_DOMAIN });
+      },
+    };
+    const supabase = createAuthClient(cookieAdapter);
 
-    // getUser() (not getSession()) triggers a refresh if the access token expired.
+    // getSession() transparently refreshes an expired access token.
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { session },
+    } = await supabase.auth.getSession();
+    const user = session?.user ?? null;
 
     // Each workspace gets its own dedicated login page (/operator/login,
     // /admin/login) rather than bouncing to the passenger domain's /login —
@@ -197,12 +213,8 @@ export async function proxy(request: NextRequest) {
     // whole point of the page. Without this exemption every applicant got
     // signed out and bounced to /operator/login before ever seeing the form.
     if (user && effectivePath.startsWith("/operator") && !isOperatorLogin && !isOperatorApply) {
-      const { data: membership } = await supabase
-        .from("operator_users")
-        .select("operator_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (!membership) {
+      const { isOperator } = await fetchIsOperatorOrAdmin(session!.access_token);
+      if (!isOperator) {
         await supabase.auth.signOut();
         const url = request.nextUrl.clone();
         url.pathname = "/operator/login";
@@ -212,12 +224,8 @@ export async function proxy(request: NextRequest) {
       }
     }
     if (user && effectivePath.startsWith("/admin") && !isAdminLogin) {
-      const { data: membership } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (!membership) {
+      const { isAdmin } = await fetchIsOperatorOrAdmin(session!.access_token);
+      if (!isAdmin) {
         await supabase.auth.signOut();
         const url = request.nextUrl.clone();
         url.pathname = "/admin/login";

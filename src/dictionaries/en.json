@@ -25,7 +25,7 @@
     "heroTitlePrefix": "Every Journey,",
     "heroTitleAccent": "Connected.",
     "heroSubtitle": "Search live seats, compare fares, book securely, and get an instant QR e-ticket across Sri Lanka.",
-    "searchEmpty": "No routes seeded yet — add locations in Supabase to enable search.",
+    "searchEmpty": "No routes published yet",
     "popularRoutesTitle": "Popular bus routes across Sri Lanka",
     "noRoutes": "No routes published yet",
     "noBusesScheduled": "No buses scheduled yet",

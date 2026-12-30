@@ -2,63 +2,26 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
+import { listMyBookings, type MyBooking } from "@/lib/api";
 import { TicketsList, type TicketBooking } from "./tickets-list";
-
-interface BookingRow {
-  id: string;
-  seats: string[];
-  amount: number;
-  refunded_seats: string[];
-  refunded_amount: number;
-  status: string;
-  created_at: string;
-  trip: {
-    id: string;
-    depart_at: string;
-    status: string;
-    route: { name: string } | null;
-    bus: {
-      reg_no: string;
-      bus_type: { name: string; class: string } | null;
-      operator: { name: string; logo_url: string | null } | null;
-    } | null;
-  } | null;
-  tickets: { qr_signature: string | null; status: string }[];
-}
 
 export default async function TicketsPage() {
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  if (!user) {
+  if (!session) {
     redirect("/login?next=/tickets");
   }
 
-  // RLS restricts bookings + tickets to the signed-in user's own rows.
   // Unpaid bookings (pending/reserved_unpaid) never surface here — a booking
   // only belongs in "my tickets" once it's confirmed or explicitly cancelled.
   // hidden_by_passenger excludes cancelled/refunded bookings the passenger
-  // has removed from their list (see TicketsList's delete action) — mirrors
-  // BusConnect-mobile's listMyBookings() query. Arrived+boarded bookings are
-  // no longer auto-hidden (see reviews feature) — they stay visible as trip
-  // history with a "Rate this trip" prompt.
-  const { data } = await supabase
-    .from("bookings")
-    .select(
-      `id, seats, amount, refunded_seats, refunded_amount, status, created_at,
-       trip:trips ( id, depart_at, status,
-         route:routes ( name ),
-         bus:buses ( reg_no, bus_type:bus_types ( name, class ),
-           operator:operators ( name, logo_url ) ) ),
-       tickets ( qr_signature, status )`,
-    )
-    .in("status", ["confirmed", "cancelled", "refunded"])
-    .eq("hidden_by_passenger", false)
-    .order("created_at", { ascending: false });
-
-  const rows = (data ?? []) as unknown as BookingRow[];
+  // has removed from their list (see TicketsList's delete action). Arrived+
+  // boarded bookings are no longer auto-hidden (see reviews feature) — they
+  // stay visible as trip history with a "Rate this trip" prompt.
+  const rows: MyBooking[] = await listMyBookings(session.access_token).catch(() => []);
 
   // Pre-render the QR (the signed Ed25519 token itself, so a conductor's
   // scanner verifies authenticity fully offline) for confirmed bookings.

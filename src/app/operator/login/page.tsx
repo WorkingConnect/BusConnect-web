@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { getMyRoles } from "@/lib/api";
 import { Logo } from "@/components/logo";
 import { PhoneField } from "@/components/phone-field";
 import { toE164 } from "@/lib/phone";
@@ -39,24 +40,23 @@ function OperatorLoginForm() {
     setLoading(true);
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword({ phone: toE164(phone), password });
-    if (error) {
+    if (error || !data.session) {
       setLoading(false);
-      return setError(error.message);
+      return setError(error?.message ?? "Could not sign in.");
     }
 
     // Phone + password is the same login as the passenger app — correct
     // credentials alone don't mean this account is actually an operator.
     // Reject here, before anything in /operator/* ever runs with a session
-    // for an account that isn't linked to one (see operator_users' "own
-    // operator membership" RLS policy, which is what makes this select work
-    // for the signed-in user's own row).
-    const { data: membership, error: membershipError } = await supabase
-      .from("operator_users")
-      .select("operator_id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
+    // for an account that isn't linked to one.
+    let isOperator = false;
+    try {
+      isOperator = (await getMyRoles(data.session.access_token)).isOperator;
+    } catch {
+      isOperator = false;
+    }
     setLoading(false);
-    if (membershipError || !membership) {
+    if (!isOperator) {
       await supabase.auth.signOut();
       setError("This account isn't linked to any bus operator. Apply below if you run a bus fleet.");
       return;

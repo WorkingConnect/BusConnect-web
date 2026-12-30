@@ -106,14 +106,14 @@ export function BusDetailCard({ bus, busTypes }: { bus: AdminBusDetail; busTypes
         return;
       }
 
-      const frontImageUrl = front.file ? await uploadBusImage(session.user.id, front.file, "front", bus.id) : undefined;
-      const side1Url = side1.file ? await uploadBusImage(session.user.id, side1.file, "side-1", bus.id) : undefined;
-      const side2Url = side2.file ? await uploadBusImage(session.user.id, side2.file, "side-2", bus.id) : undefined;
+      const frontImageUrl = front.file ? await uploadBusImage(session.access_token, front.file, "front", bus.id) : undefined;
+      const side1Url = side1.file ? await uploadBusImage(session.access_token, side1.file, "side-1", bus.id) : undefined;
+      const side2Url = side2.file ? await uploadBusImage(session.access_token, side2.file, "side-2", bus.id) : undefined;
       const interiorImageUrl = interior.file
-        ? await uploadBusImage(session.user.id, interior.file, "interior", bus.id)
+        ? await uploadBusImage(session.access_token, interior.file, "interior", bus.id)
         : undefined;
       const seatLayoutImageUrl = seatLayoutImg.file
-        ? await uploadBusImage(session.user.id, seatLayoutImg.file, "seat-layout", bus.id)
+        ? await uploadBusImage(session.access_token, seatLayoutImg.file, "seat-layout", bus.id)
         : undefined;
 
       const existingSides = bus.side_image_urls ?? [null, null];

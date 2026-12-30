@@ -316,7 +316,7 @@ function OfferEditor({
           data: { session },
         } = await supabase.auth.getSession();
         if (!session) throw new ApiError(401, "Please sign in.");
-        imageUrl = await uploadOfferImage(session.user.id, imageFile, editor.id);
+        imageUrl = await uploadOfferImage(session.access_token, imageFile, editor.id);
       }
 
       const body = {

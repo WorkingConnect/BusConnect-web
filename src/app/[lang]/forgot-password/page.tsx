@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { requestPasswordReset, resetPassword, ApiError } from "@/lib/api";
 import { Logo } from "@/components/logo";
 import { PhoneField } from "@/components/phone-field";
 import { toE164 } from "@/lib/phone";
@@ -17,11 +17,13 @@ export default function ForgotPasswordPage() {
 }
 
 /**
- * Verifying the OTP itself completes sign-in (Supabase treats a correct
- * phone OTP as a full authentication, same as it does during sign-up) —
- * so by the time the user reaches the "new password" stage they already
- * have a live session, and updateUser({ password }) just sets it on that
- * session. No separate "reset token" concept needed.
+ * The OTP and the new password are verified together in one call
+ * (AuthService#resetPassword) rather than Supabase's old two-step
+ * verify-then-updateUser (which relied on a phone OTP verification
+ * itself completing a full sign-in) — so a wrong code only surfaces once
+ * the final "Save new password" submit, not at the OTP stage itself. No
+ * session is created by this flow; the user signs in with their new
+ * password afterward, same as a first-time login.
  */
 function ForgotPasswordForm() {
   const router = useRouter();
@@ -36,19 +38,23 @@ function ForgotPasswordForm() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const { error } = await createClient().auth.signInWithOtp({ phone: toE164(phone) });
-    setLoading(false);
-    if (error) return setError(error.message);
-    setStage("otp");
+    try {
+      await requestPasswordReset(toE164(phone));
+      setStage("otp");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not send the code. Try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  async function verifyCode(e: React.FormEvent) {
+  function verifyCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
-    const { error } = await createClient().auth.verifyOtp({ phone: toE164(phone), token: otp, type: "sms" });
-    setLoading(false);
-    if (error) return setError(error.message);
+    if (otp.trim().length < 6) {
+      setError("Enter the 6-digit code.");
+      return;
+    }
     setStage("password");
   }
 
@@ -60,11 +66,14 @@ function ForgotPasswordForm() {
       return;
     }
     setLoading(true);
-    const { error } = await createClient().auth.updateUser({ password });
-    setLoading(false);
-    if (error) return setError(error.message);
-    router.push("/");
-    router.refresh();
+    try {
+      await resetPassword(toE164(phone), otp.trim(), password);
+      router.push("/login");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not reset your password.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

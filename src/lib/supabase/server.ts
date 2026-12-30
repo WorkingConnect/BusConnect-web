@@ -1,36 +1,38 @@
-import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { createAuthClient, type CookieAdapter } from '@/lib/auth/client-factory';
 import { COOKIE_DOMAIN } from './cookie-domain';
 
 /**
- * Supabase client for use in Server Components, Route Handlers, and Server
- * Actions. Reads the session from cookies (set by the middleware). Writes
- * (setAll) are wrapped in try/catch because Server Components can't set
- * cookies — that's fine as long as the middleware also refreshes the session.
+ * Server-side (Server Component / Route Handler / Server Action) auth
+ * client — same shape as lib/supabase/client.ts's browser version, backed
+ * by the same cookie jar Next.js's `cookies()` API exposes. Writes
+ * (persist/clear, inside getSession()'s transparent-refresh path) are
+ * wrapped in try/catch because Server Components can't set cookies — same
+ * constraint the old Supabase server client had, with the same mitigation
+ * (the middleware refreshes the session on every request instead).
  */
 export async function createClient() {
   const cookieStore = await cookies();
 
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookieOptions: { domain: COOKIE_DOMAIN },
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            );
-          } catch {
-            // Called from a Server Component — safe to ignore; the
-            // middleware refreshes the session on every request instead.
-          }
-        },
-      },
+  const adapter: CookieAdapter = {
+    get(name) {
+      return cookieStore.get(name)?.value;
     },
-  );
+    set(name, value, maxAgeSeconds) {
+      try {
+        cookieStore.set(name, value, { maxAge: maxAgeSeconds, path: '/', domain: COOKIE_DOMAIN, sameSite: 'lax' });
+      } catch {
+        // Called from a Server Component — safe to ignore.
+      }
+    },
+    remove(name) {
+      try {
+        cookieStore.set(name, '', { maxAge: 0, path: '/', domain: COOKIE_DOMAIN });
+      } catch {
+        // Called from a Server Component — safe to ignore.
+      }
+    },
+  };
+
+  return createAuthClient(adapter);
 }

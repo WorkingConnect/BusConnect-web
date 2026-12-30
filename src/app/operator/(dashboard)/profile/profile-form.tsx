@@ -105,7 +105,7 @@ export function ProfileForm({
       let logoUrl: string | undefined;
       if (logoFile) {
         setStatus("Uploading logo…");
-        logoUrl = await uploadOperatorLogo(session.user.id, logoFile);
+        logoUrl = await uploadOperatorLogo(session.access_token, logoFile);
       }
 
       setStatus("Saving…");

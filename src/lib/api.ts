@@ -290,6 +290,32 @@ export function getSeatmap(id: string) {
   return request<SeatMap>(`/trips/${id}/seatmap`);
 }
 
+// ── Auth ─────────────────────────────────────────────────────────────────────
+
+export function requestPasswordReset(phone: string) {
+  return request<{ ok: true }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export function resetPassword(phone: string, otp: string, newPassword: string) {
+  return request<{ ok: true }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ phone, otp, newPassword }),
+  });
+}
+
+/** Signed-up-but-unconfirmed signup DOES need a fresh OTP occasionally —
+ *  calling signup again with the same phone re-sends one (see
+ *  AuthService#signUp's "abandoned signup" branch). */
+export function resendSignupOtp(name: string, phone: string, password: string) {
+  return request<{ userId: string }>('/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ name, phone, password }),
+  });
+}
+
 // ── Authenticated (token required) ──────────────────────────────────────────
 
 export function createHold(
@@ -325,6 +351,32 @@ export function createBooking(
 
 export function getBooking(accessToken: string, id: string) {
   return request<Booking>(`/bookings/${id}`, { accessToken });
+}
+
+export interface MyBooking {
+  id: string;
+  seats: string[];
+  amount: number;
+  refunded_seats: string[];
+  refunded_amount: number;
+  status: string;
+  created_at: string;
+  trip: {
+    id: string;
+    depart_at: string;
+    status: string;
+    route: { name: string | null };
+    bus: {
+      reg_no: string | null;
+      bus_type: { name: string | null; class: string | null };
+      operator: { name: string | null; logo_url: string | null };
+    };
+  };
+  tickets: { qr_signature: string | null; status: string }[];
+}
+
+export function listMyBookings(accessToken: string) {
+  return request<MyBooking[]>('/bookings', { accessToken });
 }
 
 export function cancelBooking(accessToken: string, id: string) {

@@ -99,7 +99,7 @@ export default function ApplyOperatorPage() {
       }
 
       setStatus("Uploading logo…");
-      const logoUrl = await uploadOperatorLogo(session.user.id, logoFile);
+      const logoUrl = await uploadOperatorLogo(session.access_token, logoFile);
 
       setStatus("Submitting application…");
       await applyAsOperator(session.access_token, {

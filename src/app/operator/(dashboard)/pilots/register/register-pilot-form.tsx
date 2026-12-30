@@ -49,7 +49,7 @@ export function RegisterPilotForm() {
       }
 
       setStatus("Uploading photo…");
-      const profileImagePath = await uploadPilotPhoto(session.user.id, photo);
+      const profileImagePath = await uploadPilotPhoto(session.access_token, photo);
 
       setStatus("Submitting registration…");
       await registerPilot(session.access_token, {

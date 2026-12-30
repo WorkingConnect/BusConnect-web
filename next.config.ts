@@ -17,11 +17,9 @@ const nextConfig: NextConfig = {
     // public-bucket URLs fine. Omitting `search` here (pattern.search stays
     // undefined) skips that check entirely, so any query string is allowed.
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "rgsjhlpdcovaszskcigk.supabase.co",
-        pathname: "/storage/v1/object/**",
-      },
+      // Cloudflare R2 (operator logos, bus/route photos, etc.) — replaces
+      // Supabase Storage, which this app no longer talks to.
+      { protocol: "https", hostname: "cdn.busconnect.lk" },
     ],
   },
   async headers() {

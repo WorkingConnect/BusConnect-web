@@ -225,7 +225,7 @@ export function HireListingDetailCard({ listing }: { listing: AdminHireListing }
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) return;
-      const url = await uploadHireListingPhoto(session.user.id, file);
+      const url = await uploadHireListingPhoto(session.access_token, file);
       setImages((prev) => [...prev, url]);
     } catch {
       setPhotoError("Photo upload failed. Try again.");
@@ -313,7 +313,7 @@ export function HireListingDetailCard({ listing }: { listing: AdminHireListing }
       // photo that's still on the saved listing if this edit is cancelled
       // instead of saved.
       const removed = listing.images.filter((url) => !nextImages.includes(url));
-      await Promise.all(removed.map((url) => deleteHireListingPhoto(url)));
+      await Promise.all(removed.map((url) => deleteHireListingPhoto(session.access_token, url)));
       setEditing(false);
       router.refresh();
     } catch (e) {

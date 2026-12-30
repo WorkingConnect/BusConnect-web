@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
-import { createPublicClient } from '@/lib/supabase/public';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/api';
 
 export interface Location {
   id: string;
@@ -9,32 +10,22 @@ export interface Location {
 }
 
 /**
- * Reads the bookable location catalog directly from Supabase (public read
- * under RLS — see supabase/migrations/0003_rls.sql). This is a display
- * read, so it bypasses BusConnect-api per the read/write split in
- * docs/PRODUCT_AND_TECH_PLAN.md §4.2.
- *
- * Scoped to list_bookable_locations() (0084) rather than the raw
- * `locations` table, so the From/To pickers only ever offer stops that are
- * actually on a route with a currently bookable trip — not every location
- * ever created.
- *
- * Cached across requests — the catalog changes rarely, and re-fetching it on
- * every single page load added a real Supabase round-trip to every
+ * The bookable location catalog, via BusConnect-api's /public/locations
+ * (list_bookable_locations(), 0084) — replaces the old direct-Supabase
+ * public read. Cached across requests — the catalog changes rarely, and
+ * re-fetching it on every page load added a real round-trip to every
  * request's TTFB for no benefit.
  */
 export const listLocations = unstable_cache(
   async (): Promise<Location[]> => {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase.rpc('list_bookable_locations');
-
-    if (error) {
-      // Expected on a fresh Supabase project before BusConnect-api's migrations
-      // have been applied — degrade to an empty list rather than a 500 page.
-      console.error('listLocations: falling back to empty list —', error.message);
+    try {
+      const res = await fetch(`${API_BASE}/public/locations`);
+      if (!res.ok) throw new Error(res.statusText);
+      return await res.json();
+    } catch (e) {
+      console.error('listLocations: falling back to empty list —', (e as Error).message);
       return [];
     }
-    return data ?? [];
   },
   ['locations'],
   { revalidate: 300 },

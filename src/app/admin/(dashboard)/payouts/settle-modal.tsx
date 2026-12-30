@@ -40,7 +40,7 @@ export function SettleModal({
     if (!slip) return setError("Upload the transfer slip to close this payout.");
     setBusy(true);
     try {
-      const slipPath = await uploadPayoutSlip(tripId, slip);
+      const slipPath = await uploadPayoutSlip(token, tripId, slip);
       await settlePayout(token, tripId, { slipPath, reference: reference || undefined });
       onSettled();
     } catch (e) {
