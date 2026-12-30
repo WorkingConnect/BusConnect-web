@@ -1,0 +1,39 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_DEPLOY_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      # .env lives only on the server (NEXT_PUBLIC_* keys, PORT) and is
+      # never touched by this sync.
+      - name: Rsync source to VPS
+        run: |
+          rsync -az --delete \
+            --exclude node_modules --exclude .env --exclude .env.local \
+            --exclude .next --exclude .git --exclude .vercel \
+            -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new" \
+            ./ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/home/deploy/apps/busconnect-web/"
+
+      - name: Install, build, and restart
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+              set -e
+              cd /home/deploy/apps/busconnect-web
+              npm ci
+              npm run build
+              pm2 restart busconnect-web --update-env
+            '
