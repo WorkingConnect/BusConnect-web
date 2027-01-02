@@ -21,3 +21,15 @@ export const localeShort: Record<Locale, string> = {
 export function isLocale(value: string): value is Locale {
   return (locales as readonly string[]).includes(value);
 }
+
+/**
+ * Strips a leading locale segment (e.g. "/en/login" -> "/login"), if
+ * present — passenger routes carry one, workspace/admin/operator routes
+ * (already rewritten by proxy.ts before x-effective-path is set) never do.
+ * Used wherever code needs to match a passenger route by its un-prefixed
+ * shape regardless of which locale is active.
+ */
+export function stripLocalePrefix(path: string): string {
+  const seg = path.split("/")[1] ?? "";
+  return isLocale(seg) ? path.slice(seg.length + 1) || "/" : path;
+}
