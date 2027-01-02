@@ -35,5 +35,11 @@ jobs:
               cd /home/deploy/apps/busconnect-web
               npm ci
               npm run build
+              # next/image caches optimized output on disk keyed by URL, not
+              # file content — replacing a /public image under the same
+              # filename (e.g. logo.png) otherwise keeps serving the old
+              # bytes through /_next/image indefinitely, since .next is
+              # preserved across deploys (excluded from the rsync above).
+              rm -rf .next/cache/images
               pm2 restart busconnect-web --update-env
             '
