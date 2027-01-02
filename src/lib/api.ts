@@ -1945,7 +1945,10 @@ export interface UpsertRouteInput {
   /** Route card to link this route to — name/image are then live-synced from
    *  the card. Omit/null to leave this route on its own name/image. */
   routeCardId?: string | null;
-  /** Operators to restrict this route to. Omit/empty to leave it unrestricted (every operator can use it). */
+  /** Operators allowed to run this route — required for it to be usable at
+   *  all. Omit/empty and no operator can use it yet (not "every operator
+   *  can use it" — see api's 0063_route_operators.sql for why this is the
+   *  opposite of what an older version of this comment used to say). */
   operatorIds?: string[];
   /** 'reserved' (default) or 'onboard' — see AdminRoute.mode. */
   mode?: "reserved" | "onboard";

@@ -68,7 +68,7 @@ interface EditorState {
   name: string;
   imageUrl?: string;
   routeCardId: string | null;
-  /** Operators this route is restricted to — empty means every operator can use it. */
+  /** Operators allowed to run this route — empty means no operator can use it yet. */
   operatorIds: string[];
   stops: EditorStop[];
   path: [number, number][] | null; // [lng,lat] chosen/saved road path
