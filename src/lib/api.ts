@@ -1556,13 +1556,36 @@ export function getAdminIdDocumentUrl(accessToken: string, operatorId: string) {
   });
 }
 
+export interface PlatformSettings {
+  manual_refund_approval: boolean;
+}
+
+export function getAdminSettings(accessToken: string) {
+  return request<PlatformSettings>('/admin/settings', { accessToken });
+}
+
+export function updateAdminSettings(accessToken: string, manualRefundApproval: boolean) {
+  return request<PlatformSettings>('/admin/settings', {
+    method: 'PATCH',
+    accessToken,
+    body: JSON.stringify({ manualRefundApproval }),
+  });
+}
+
 export function listAdminRefunds(accessToken: string, status?: string) {
   const qs = status ? `?status=${encodeURIComponent(status)}` : '';
   return request<AdminRefund[]>(`/admin/refunds${qs}`, { accessToken });
 }
 
-export function processAdminRefund(accessToken: string, refundId: string) {
-  return request(`/admin/refunds/${refundId}/process`, { method: 'POST', accessToken });
+/** `amount` overrides the policy-computed figure this refund was queued
+ *  with — omit to process it as-is. Capped server-side at what was
+ *  actually paid. */
+export function processAdminRefund(accessToken: string, refundId: string, amount?: number) {
+  return request(`/admin/refunds/${refundId}/process`, {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify({ amount }),
+  });
 }
 
 /** Permanently removes a resolved (non-pending) refund from the History list. */

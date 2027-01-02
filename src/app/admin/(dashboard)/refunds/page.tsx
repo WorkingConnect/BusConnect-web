@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Banknote, Clock, History } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { listAdminRefunds, ApiError, type AdminRefund } from "@/lib/api";
+import { listAdminRefunds, getAdminSettings, ApiError, type AdminRefund } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { KpiCard, EmptyState } from "../dashboard-ui";
 import { ProcessButton } from "./process-button";
 import { DeleteRefundButton } from "./delete-refund-button";
+import { ManualApprovalToggle } from "./manual-approval-toggle";
 
 const STATUS_STYLE: Record<string, string> = {
   processed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
@@ -41,9 +42,13 @@ export default async function AdminRefundsPage() {
   }
 
   let refunds: AdminRefund[] = [];
+  let manualApproval = false;
   let error: string | null = null;
   try {
-    refunds = await listAdminRefunds(session.access_token);
+    [refunds, { manual_refund_approval: manualApproval }] = await Promise.all([
+      listAdminRefunds(session.access_token),
+      getAdminSettings(session.access_token),
+    ]);
   } catch (e) {
     error =
       e instanceof ApiError
@@ -72,6 +77,8 @@ export default async function AdminRefundsPage() {
         Card payments are refunded through Dialog and wallet payments are credited back automatically.
         Anything without a paid payment on record falls back to manual processing.
       </p>
+
+      <ManualApprovalToggle initialValue={manualApproval} />
 
       <div className="mt-5 grid grid-cols-3 gap-3 sm:max-w-lg">
         <KpiCard icon={<Clock size={16} />} tone="amber" label="Awaiting processing" value={String(pending.length)} />
@@ -107,7 +114,7 @@ export default async function AdminRefundsPage() {
                     </TableCell>
                     <TableCell className="ui text-sm text-muted-foreground">{r.reason}</TableCell>
                     <TableCell className="text-right">
-                      <ProcessButton refundId={r.id} refundMethod={r.refund_method} />
+                      <ProcessButton refundId={r.id} refundMethod={r.refund_method} defaultAmount={Number(r.amount)} />
                     </TableCell>
                   </TableRow>
                 ))}
