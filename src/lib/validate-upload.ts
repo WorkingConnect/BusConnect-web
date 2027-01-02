@@ -21,6 +21,10 @@ function matches(header: Uint8Array, sig: (typeof SIGNATURES)[number]): boolean 
   return sig.bytes.every((b, i) => header[offset + i] === b);
 }
 
+function asciiAt(header: Uint8Array, offset: number, text: string): boolean {
+  return Array.from(text).every((ch, i) => header[offset + i] === ch.charCodeAt(0));
+}
+
 async function sniffContentType(file: File): Promise<string | null> {
   const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   // WebP: "RIFF" .... "WEBP" — the size field in between rules out a fixed
@@ -37,6 +41,13 @@ async function sniffContentType(file: File): Promise<string | null> {
   ) {
     return 'image/webp';
   }
+  // AVIF/HEIF: an ISO-BMFF container — 4-byte box size, then "ftyp", then a
+  // 4-byte major brand ("avif"/"avis" for AVIF). Increasingly common from
+  // phone cameras and photo-editing tools despite a misleading ".jpg" in the
+  // filename (exactly what tripped this up originally).
+  if (asciiAt(header, 4, 'ftyp') && (asciiAt(header, 8, 'avif') || asciiAt(header, 8, 'avis'))) {
+    return 'image/avif';
+  }
   return SIGNATURES.find((sig) => matches(header, sig))?.contentType ?? null;
 }
 
@@ -50,7 +61,9 @@ export async function validateUploadFile(file: File, { allowPdf = false } = {}):
   const contentType = await sniffContentType(file);
   if (!contentType || (contentType === 'application/pdf' && !allowPdf)) {
     throw new Error(
-      allowPdf ? 'File must be a JPEG, PNG, GIF, WebP image or a PDF.' : 'File must be a JPEG, PNG, GIF or WebP image.',
+      allowPdf
+        ? 'File must be a JPEG, PNG, GIF, WebP, AVIF image or a PDF.'
+        : 'File must be a JPEG, PNG, GIF, WebP or AVIF image.',
     );
   }
   return contentType;

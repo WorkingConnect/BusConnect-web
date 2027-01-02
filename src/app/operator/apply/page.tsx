@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, ImagePlus, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadOperatorLogo } from "@/lib/storage";
-import { applyAsOperator, ApiError } from "@/lib/api";
+import { applyAsOperator } from "@/lib/api";
 import { PhoneField } from "@/components/phone-field";
 import { toE164, isValidLocalMobile } from "@/lib/phone";
 import { Logo } from "@/components/logo";
@@ -114,7 +114,7 @@ export default function ApplyOperatorPage() {
       router.refresh();
     } catch (e) {
       setError(
-        e instanceof ApiError
+        e instanceof Error
           ? e.message
           : "Could not submit your application. Try again.",
       );

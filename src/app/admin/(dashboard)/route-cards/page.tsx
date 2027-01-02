@@ -202,7 +202,7 @@ function RouteCardEditor({
       else await createAdminRouteCard(token, body);
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not save the route card.");
+      setError(e instanceof Error ? e.message : "Could not save the route card.");
       setBusy(false);
     }
   }
