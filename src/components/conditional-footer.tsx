@@ -1,21 +1,14 @@
 import { headers } from "next/headers";
-import { SiteFooter } from "./site-footer";
-import { stripLocalePrefix } from "@/lib/i18n/config";
+import { ConditionalFooterClient } from "./conditional-footer-client";
+import { getWorkspaceFromHost } from "@/lib/effective-path";
 
-// Authenticated app sections (operator/admin workspaces) are their own
-// dashboard shell, not a marketing page — no footer, same as most SaaS
-// dashboards. /login is a standalone centered card — see
-// conditional-header.tsx, which hides the header on this same route.
-const HIDE_FOOTER_PREFIXES = ["/operator", "/admin", "/login"];
-
-// See conditional-header.tsx for why this reads x-effective-path instead of
-// usePathname() — a subdomain rewrite is invisible to the browser's URL bar.
-// Passenger routes carry a locale prefix (/en/login), so it's stripped
-// before matching, same as conditional-header.tsx.
+// See conditional-header.tsx for why this is split into a server piece
+// (just the Host-header read) and a client piece reacting to usePathname()
+// — a server-only per-request check here goes stale after a client-side
+// <Link> navigation, since this component lives in the root layout and
+// Next's partial rendering doesn't re-invoke a shared ancestor layout for a
+// changed child segment.
 export async function ConditionalFooter() {
-  const path = stripLocalePrefix((await headers()).get("x-effective-path") ?? "/");
-  if (HIDE_FOOTER_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
-    return null;
-  }
-  return <SiteFooter />;
+  const host = (await headers()).get("host") ?? "";
+  return <ConditionalFooterClient workspace={getWorkspaceFromHost(host)} />;
 }
