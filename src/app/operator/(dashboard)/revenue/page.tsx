@@ -47,7 +47,7 @@ export default async function OperatorRevenuePage() {
         </p>
       </div>
 
-      <RevenueView rows={data.rows} />
+      <RevenueView rows={data.rows} totals={data.totals} />
     </div>
   );
 }

@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Users, ChevronDown, Loader2, Trash2, Download, Clock, Lock, CheckCircle2 } from "lucide-react";
+import { Users, ChevronDown, Loader2, Trash2, Download, Clock, Lock, CheckCircle2, TrendingUp, Wallet, Banknote } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { hideOperatorRevenueRow, getOperatorPayoutSlipUrl, ApiError, type OperatorRevenueRow } from "@/lib/api";
+import { hideOperatorRevenueRow, getOperatorPayoutSlipUrl, ApiError, type OperatorRevenueRow, type OperatorRevenue } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { KpiCard } from "../dashboard-ui";
@@ -27,7 +27,7 @@ function localDateIso(iso: string) {
 
 type Bucket = "ready" | "locked" | "paid";
 
-export function RevenueView({ rows: initialRows }: { rows: OperatorRevenueRow[] }) {
+export function RevenueView({ rows: initialRows, totals }: { rows: OperatorRevenueRow[]; totals: OperatorRevenue["totals"] }) {
   const [rows, setRows] = useState(initialRows);
   const [routeId, setRouteId] = useState("");
   const [busRegNo, setBusRegNo] = useState("");
@@ -95,7 +95,9 @@ export function RevenueView({ rows: initialRows }: { rows: OperatorRevenueRow[] 
 
   return (
     <div>
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <KpiCard icon={<TrendingUp size={16} />} label="Gross revenue" value={money(totals.grossEarned)} />
+        <KpiCard icon={<Wallet size={16} />} label="Net revenue" value={money(totals.netEarned)} />
         <KpiCard
           feature
           icon={<Clock size={16} />}
@@ -116,6 +118,13 @@ export function RevenueView({ rows: initialRows }: { rows: OperatorRevenueRow[] 
           meta={`${paidOut.length} trip${paidOut.length === 1 ? "" : "s"}`}
         />
       </div>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <KpiCard icon={<Banknote size={16} />} label="Walk-in revenue" value={money(totals.walkupEarned)} />
+      </div>
+      <p className="ui mt-2 text-xs text-muted-foreground">
+        Walk-in revenue is cash your conductors collect directly on board. It never passes through BusConnect, so
+        it&apos;s kept in full — excluded from net revenue and payouts above, and never commissioned.
+      </p>
 
       <Card className="mt-5">
         <div className="flex flex-wrap items-end gap-3 p-4">
@@ -245,11 +254,14 @@ function RevenueSection({
                           </span>
                         )}
                       </div>
-                      {(r.paid_at || r.reference) && (
+                      {(r.paid_at || r.reference || r.walkup_seats > 0) && (
                         <p className="ui mt-0.5 text-xs text-muted-foreground">
                           {r.paid_at ? `Paid ${dateTime(r.paid_at)}` : ""}
                           {r.paid_at && r.reference ? " · " : ""}
                           {r.reference ? `Ref ${r.reference}` : ""}
+                          {(r.paid_at || r.reference) && r.walkup_seats > 0 ? " · " : ""}
+                          {/* Cash already in the operator's own hands — never part of net_amount/the payout transfer above. */}
+                          {r.walkup_seats > 0 ? `${r.walkup_seats} walk-in (${money(r.walkup_gross)})` : ""}
                         </p>
                       )}
                     </TableCell>

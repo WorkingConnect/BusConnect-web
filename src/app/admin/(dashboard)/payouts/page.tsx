@@ -234,7 +234,10 @@ function PayoutSection({
                     >
                       <TableCell>
                         <span className="truncate font-heading font-semibold">{r.route?.name ?? "—"}</span>
-                        <p className="ui mt-0.5 text-xs text-muted-foreground">{dateTime(r.depart_at)}</p>
+                        <p className="ui mt-0.5 text-xs text-muted-foreground">
+                          {dateTime(r.depart_at)}
+                          {r.walkup_count > 0 ? ` · ${r.walkup_count} walk-in (${money(r.walkup_gross)})` : ""}
+                        </p>
                       </TableCell>
                       <TableCell className="ui text-sm text-muted-foreground">
                         {r.bus?.operator?.name ?? "—"}
